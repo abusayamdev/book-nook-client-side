@@ -5,8 +5,8 @@
  * Every endpoint answers with the same envelope:
  *   success: { success: true,  message, data }
  *   failure: { success: false, message, error: { code, details? } }
- * This module unwraps that envelope and throws an Error with the API's
- * message, so UI components can simply try/catch (or .catch) and show it.
+ * This module unwraps that envelope and throws an ApiError carrying the
+ * HTTP status, API error code and a user-friendly message.
  */
 
 export const API_URL = (
@@ -31,6 +31,23 @@ export type Book = {
   updatedAt: string
 }
 
+/** A borrow record as returned by the API. */
+export type Borrow = {
+  id: string
+  bookId: string
+  bookTitle: string
+  bookImage: string | null
+  userId: string
+  userEmail: string
+  borrowedAt: string
+  dueDate: string
+  returnedAt: string | null
+  status: "borrowed" | "returned"
+  isOverdue: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export type Pagination = {
   page: number
   limit: number
@@ -50,6 +67,51 @@ type ApiFailure = {
   error: { code: string; details?: Record<string, string> }
 }
 
+/** Error thrown for failed API calls — carries status + API code for branching. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public code: string,
+    public details?: Record<string, string>
+  ) {
+    super(message)
+    this.name = "ApiError"
+  }
+}
+
+/** Shared request helper: fetches `${API_URL}${path}` and unwraps the envelope. */
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init })
+  } catch {
+    // Network error: server down, wrong API_URL, no internet…
+    throw new ApiError(
+      "Could not reach the BookNook server. Please check your connection and try again.",
+      0,
+      "NETWORK_ERROR"
+    )
+  }
+
+  const json = (await res.json().catch(() => null)) as
+    | ApiSuccess<T>
+    | ApiFailure
+    | null
+
+  if (!res.ok || !json || !json.success) {
+    const message =
+      json && !json.success
+        ? json.message
+        : "Something went wrong. Please try again."
+    const code = json && !json.success ? json.error.code : "REQUEST_FAILED"
+    const details = json && !json.success ? json.error.details : undefined
+    throw new ApiError(message, res.status, code, details)
+  }
+
+  return json.data
+}
+
 /** Query options accepted by GET /books. */
 export type BooksQuery = {
   search?: string
@@ -60,38 +122,39 @@ export type BooksQuery = {
   limit?: number
 }
 
-/** GET /books — list/search books. Throws an Error with a user-friendly message on failure. */
+/** GET /books — list/search books. */
 export async function fetchBooks(query: BooksQuery = {}): Promise<BooksPage> {
-  const url = new URL(`${API_URL}/books`)
-  if (query.search) url.searchParams.set("search", query.search)
-  if (query.category) url.searchParams.set("category", query.category)
+  const params = new URLSearchParams()
+  if (query.search) params.set("search", query.search)
+  if (query.category) params.set("category", query.category)
   if (query.available !== undefined) {
-    url.searchParams.set("available", String(query.available))
+    params.set("available", String(query.available))
   }
-  if (query.sort) url.searchParams.set("sort", query.sort)
-  if (query.page) url.searchParams.set("page", String(query.page))
-  if (query.limit) url.searchParams.set("limit", String(query.limit))
+  if (query.sort) params.set("sort", query.sort)
+  if (query.page) params.set("page", String(query.page))
+  if (query.limit) params.set("limit", String(query.limit))
 
-  let res: Response
-  try {
-    res = await fetch(url, { cache: "no-store" })
-  } catch {
-    // Network error: server down, wrong API_URL, no internet…
-    throw new Error(
-      "Could not reach the BookNook server. Please check your connection and try again."
-    )
-  }
+  const qs = params.toString()
+  return request<BooksPage>(`/books${qs ? `?${qs}` : ""}`)
+}
 
-  const json = (await res.json().catch(() => null)) as
-    | ApiSuccess<BooksPage>
-    | ApiFailure
-    | null
+/** GET /books/:id — one book's details. Throws ApiError (status 404) when missing. */
+export async function fetchBook(id: string): Promise<Book> {
+  return request<Book>(`/books/${encodeURIComponent(id)}`)
+}
 
-  if (!res.ok || !json || !json.success) {
-    throw new Error(
-      json && !json.success ? json.message : "Could not load books. Please try again."
-    )
-  }
-
-  return json.data
+/**
+ * POST /borrows — borrow one available copy of a book.
+ * `token` is the short-lived Better Auth JWT (from authClient.token()).
+ * The API takes the borrower's identity from the token, never from the body.
+ */
+export async function borrowBook(bookId: string, token: string): Promise<Borrow> {
+  return request<Borrow>("/borrows", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ bookId }),
+  })
 }
