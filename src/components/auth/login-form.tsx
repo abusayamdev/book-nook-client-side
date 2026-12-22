@@ -1,25 +1,25 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { LoaderCircle } from "lucide-react"
-import { toast } from "sonner"
+import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 
-import { GoogleAuthButton } from "@/components/auth/google-auth-button"
-import { PasswordInput } from "@/components/auth/password-input"
-import { getSafeNext } from "@/components/auth/safe-next"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { useRedirectIfSignedIn } from "@/hooks/use-redirect-if-signed-in"
-import { signIn } from "@/lib/auth-client"
-import { getFieldErrors, loginSchema } from "@/lib/validations/auth"
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { PasswordInput } from "@/components/auth/password-input";
+import { getSafeNext } from "@/components/auth/safe-next";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useRedirectIfSignedIn } from "@/hooks/use-redirect-if-signed-in";
+import { signIn } from "@/lib/auth-client";
+import { getFieldErrors, loginSchema } from "@/lib/validations/auth";
 
 type LoginFormProps = {
   /** true only when the server has Google OAuth keys configured. */
-  googleEnabled: boolean
-}
+  googleEnabled: boolean;
+};
 
 /**
  * Email/password login form + optional Google sign-in.
@@ -32,68 +32,70 @@ type LoginFormProps = {
  *     or the home page. On failure → inline error + error toast.
  */
 function LoginForm({ googleEnabled }: LoginFormProps) {
-  const router = useRouter()
-  const searchParams = useSearchParams()
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   // `?next=` comes from the proxy redirect (e.g. /login?next=/my-books).
   // getSafeNext blocks external URLs so it cannot be abused as an open redirect.
-  const next = getSafeNext(searchParams.get("next"))
+  const next = getSafeNext(searchParams.get("next"));
 
   // A user who is already signed in should not see the login form again.
-  useRedirectIfSignedIn(next)
+  useRedirectIfSignedIn(next);
 
-  const [email, setEmail] = React.useState("")
-  const [password, setPassword] = React.useState("")
-  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({})
-  const [error, setError] = React.useState<string | null>(null)
-  const [busy, setBusy] = React.useState(false)
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>(
+    {},
+  );
+  const [error, setError] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState(false);
 
   // ---------------------------------------------------------------
   // Email + password login
   // ---------------------------------------------------------------
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError(null)
+    event.preventDefault();
+    setError(null);
 
     // Step 1 — validate the form values.
-    const parsed = loginSchema.safeParse({ email, password })
+    const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
-      const errors = getFieldErrors(parsed.error)
-      setFieldErrors(errors)
+      const errors = getFieldErrors(parsed.error);
+      setFieldErrors(errors);
       toast.error("Please check the form", {
         description: Object.values(errors)[0],
-      })
-      return
+      });
+      return;
     }
-    setFieldErrors({})
+    setFieldErrors({});
 
     // Step 2 — ask Better Auth to verify the credentials.
-    setBusy(true)
+    setBusy(true);
     try {
       const { error: authError } = await signIn.email({
         email: parsed.data.email,
         password: parsed.data.password,
-      })
+      });
 
       if (authError) {
         const message =
-          authError.message ?? "Invalid email or password. Please try again."
-        setError(message)
-        toast.error("Login failed", { description: message })
-        return
+          authError.message ?? "Invalid email or password. Please try again.";
+        setError(message);
+        toast.error("Login failed", { description: message });
+        return;
       }
 
       // Step 3 — success: show a toast and go to the wanted page.
-      toast.success("Welcome back to BookNook!")
-      router.push(next)
-      router.refresh()
+      toast.success("Welcome back to BookNook!");
+      router.push(next);
+      router.refresh();
     } catch {
       // Network error (server down, no internet, …)
-      const message = "Could not reach the login service. Please try again."
-      setError(message)
-      toast.error("Login failed", { description: message })
+      const message = "Could not reach the login service. Please try again.";
+      setError(message);
+      toast.error("Login failed", { description: message });
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
@@ -101,30 +103,30 @@ function LoginForm({ googleEnabled }: LoginFormProps) {
   // Google login (OAuth redirect flow)
   // ---------------------------------------------------------------
   async function handleGoogle() {
-    setError(null)
+    setError(null);
 
     // Google keys are optional in .env.local — tell the user how to enable it.
     if (!googleEnabled) {
       toast.info("Google login is not configured yet", {
         description:
           "Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to web/.env.local, then restart the dev server.",
-      })
-      return
+      });
+      return;
     }
 
-    setBusy(true)
+    setBusy(true);
     // On success Better Auth redirects the browser to Google and back to
     // `/api/auth/callback/google`; only failures return here.
     const { error: authError } = await signIn.social({
       provider: "google",
       callbackURL: next,
-    })
+    });
     if (authError) {
-      setBusy(false)
+      setBusy(false);
       const message =
-        authError.message ?? "Google sign-in failed. Please try again."
-      setError(message)
-      toast.error("Google login failed", { description: message })
+        authError.message ?? "Google sign-in failed. Please try again.";
+      setError(message);
+      toast.error("Google login failed", { description: message });
     }
   }
 
@@ -201,7 +203,7 @@ function LoginForm({ googleEnabled }: LoginFormProps) {
       {/* Google login */}
       <GoogleAuthButton onClick={handleGoogle} disabled={busy} />
     </div>
-  )
+  );
 }
 
-export { LoginForm }
+export { LoginForm };
