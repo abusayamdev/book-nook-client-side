@@ -7,12 +7,13 @@ import { toast } from "sonner"
 
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { PasswordInput } from "@/components/auth/password-input"
-import { PhotoField } from "@/components/auth/photo-field"
 import { getSafeNext } from "@/components/auth/safe-next"
+import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useImageField } from "@/hooks/use-image-field"
 import { signIn, signOut, signUp } from "@/lib/auth-client"
 import { getFieldErrors, registerSchema } from "@/lib/validations/auth"
 
@@ -22,14 +23,16 @@ type RegisterFormProps = {
 }
 
 /**
- * Registration form (name, email, photo URL, password) + Google sign-up.
+ * Registration form (name, email, photo, password) + Google sign-up.
  *
  * Flow:
  *  1. User fills the form and presses Register.
- *  2. zod validates the fields (registerSchema → name, email, photo URL,
+ *  2. zod validates the fields (registerSchema → name, email,
  *     password policy: >= 6 chars, upper + lower case).
- *  3. Better Auth `signUp.email` creates the user in MongoDB.
- *  4. On success → sign the new user out (assignment wants a manual login)
+ *  3. If a photo was chosen, it is uploaded to imgbb NOW (only on submit —
+ *     choosing a file just shows a local preview).
+ *  4. Better Auth `signUp.email` creates the user in MongoDB.
+ *  5. On success → sign the new user out (assignment wants a manual login)
  *     → redirect to /login. On failure → inline errors + error toast.
  */
 function RegisterForm({ googleEnabled }: RegisterFormProps) {
@@ -41,8 +44,9 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
 
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
-  const [photoUrl, setPhotoUrl] = React.useState("")
   const [password, setPassword] = React.useState("")
+  // Profile photo: kept locally (blob preview) until Register is pressed.
+  const photoField = useImageField()
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({})
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -55,7 +59,7 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
     setError(null)
 
     // Step 1 — validate the form values (password rules live in the schema).
-    const parsed = registerSchema.safeParse({ name, email, photoUrl, password })
+    const parsed = registerSchema.safeParse({ name, email, password })
     if (!parsed.success) {
       const errors = getFieldErrors(parsed.error)
       setFieldErrors(errors)
@@ -69,12 +73,15 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
     // Step 2 — create the account with Better Auth.
     setBusy(true)
     try {
+      // Upload the chosen photo to imgbb only now, on submit (once).
+      const imageUrl = await photoField.uploadIfNeeded()
+
       const { error: authError } = await signUp.email({
         name: parsed.data.name,
         email: parsed.data.email,
         password: parsed.data.password,
-        // photoUrl is optional; omit it when the field is empty.
-        image: parsed.data.photoUrl || undefined,
+        // image is optional; omit it when no photo was chosen.
+        image: imageUrl ?? undefined,
       })
 
       if (authError) {
@@ -91,9 +98,12 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
       toast.success("Account created! Please login.")
       router.push("/login")
       router.refresh()
-    } catch {
-      // Network error (server down, no internet, …)
-      const message = "Could not reach the registration service. Please try again."
+    } catch (submitError) {
+      // Network error (server down, no internet, …) or a failed photo upload.
+      const message =
+        submitError instanceof Error
+          ? submitError.message
+          : "Could not reach the registration service. Please try again."
       setError(message)
       toast.error("Registration failed", { description: message })
     } finally {
@@ -178,11 +188,26 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
           ) : null}
         </div>
 
-        {/* Photo: upload from the computer (imgbb) — optional */}
-        <PhotoField
+        {/* Photo: preview only — uploaded to imgbb when Register is pressed */}
+        <ImageUploadField
           id="register-photo"
-          value={photoUrl}
-          onValueChange={setPhotoUrl}
+          label="Photo (optional)"
+          shape="circle"
+          previewAlt="Selected photo preview"
+          previewUrl={photoField.previewUrl}
+          uploadLabel="Upload photo"
+          changeLabel="Change photo"
+          statusMessage={
+            photoField.hasPendingFile
+              ? "Photo selected — it will be uploaded when you register."
+              : "Photo uploaded — it will appear on your profile and navbar."
+          }
+          hint="JPG, PNG or WebP — max 5 MB."
+          error={photoField.error}
+          uploading={busy && photoField.hasPendingFile}
+          disabled={busy}
+          onFileSelect={photoField.selectFile}
+          onRemove={photoField.remove}
         />
 
         {/* Password */}

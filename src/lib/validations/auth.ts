@@ -34,7 +34,11 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required."),
 })
 
-/** Register form: name, email, optional photo URL, and a valid password. */
+/**
+ * Register form: name, email and a valid password.
+ * (The optional photo is chosen from the computer and validated/uploaded
+ * separately by the image field — there is no typed photo URL any more.)
+ */
 export const registerSchema = z.object({
   name: z
     .string()
@@ -42,12 +46,6 @@ export const registerSchema = z.object({
     .min(2, "Name must be at least 2 characters.")
     .max(80, "Name must be 80 characters or fewer."),
   email: emailSchema,
-  photoUrl: z
-    .union([
-      z.literal(""), // empty string means "no photo URL provided"
-      z.string().trim().pipe(z.url("Photo URL must be a valid URL.")),
-    ])
-    .optional(),
   password: passwordSchema,
 })
 

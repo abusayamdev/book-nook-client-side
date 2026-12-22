@@ -29,12 +29,6 @@ export const bookFormSchema = z.object({
     .trim()
     .max(2000, "Description must be 2000 characters or fewer.")
     .optional(),
-  image: z
-    .string()
-    .trim()
-    .max(2048, "Image URL is too long.")
-    .optional()
-    .or(z.literal("")),
 })
 
 export type BookFormValues = z.infer<typeof bookFormSchema>

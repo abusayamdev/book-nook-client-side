@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { BookPlus, LoaderCircle, LogIn, Save } from "lucide-react"
 import { toast } from "sonner"
 
-import { CoverField } from "@/components/books/cover-field"
+import { ImageUploadField } from "@/components/shared/image-upload-field"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useImageField } from "@/hooks/use-image-field"
 import { ApiError, createBook, updateBook, type Book } from "@/lib/api"
 import { authClient, useSession } from "@/lib/auth-client"
 import { BOOK_CATEGORIES } from "@/lib/book-constants"
@@ -49,14 +50,18 @@ type BookFormProps = {
  * Reusable Add / Edit Book form.
  *
  * Fields: Book Title, Author Name, Category (select), Total Copies,
- * Book Image (uploaded to imgbb via /api/uploads/image), Short Description
- * and the read-only User Name / Email of the signed-in owner.
+ * Book Image, Short Description and the read-only User Name / Email of the
+ * signed-in owner.
+ *
+ * The cover is NOT uploaded when it is picked: choosing a file only shows a
+ * local preview. It goes to imgbb once, at save time, as step 2 below.
  *
  * Submit flow (both modes):
  *  1. zod validates the fields (bookFormSchema).
- *  2. authClient.token() gives a short-lived JWT.
- *  3. create mode → POST /books · edit mode → PATCH /books/:id (Bearer JWT).
- *  4. Success → toast → open the book's details page.
+ *  2. If a new cover was picked, upload it now → imgbb URL.
+ *  3. authClient.token() gives a short-lived JWT.
+ *  4. create mode → POST /books · edit mode → PATCH /books/:id (Bearer JWT).
+ *  5. Success → toast → open the book's details page.
  */
 function BookForm({ mode, initial }: BookFormProps) {
   const router = useRouter()
@@ -70,7 +75,8 @@ function BookForm({ mode, initial }: BookFormProps) {
     String(initial?.totalCopies ?? 1)
   )
   const [description, setDescription] = React.useState(initial?.description ?? "")
-  const [image, setImage] = React.useState(initial?.image ?? "")
+  // Book cover: existing URL (edit) or a local preview until the form is saved.
+  const imageField = useImageField(initial?.image ?? "")
 
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({})
   const [error, setError] = React.useState<string | null>(null)
@@ -90,7 +96,6 @@ function BookForm({ mode, initial }: BookFormProps) {
       category,
       totalCopies,
       description,
-      image,
     })
     if (!parsed.success) {
       const errors = getFieldErrors(parsed.error)
@@ -104,7 +109,11 @@ function BookForm({ mode, initial }: BookFormProps) {
 
     setBusy(true)
     try {
-      // 2) Short-lived JWT for the Express API.
+      // 2) Upload a freshly picked cover now (once, at save time). If no new
+      //    file was picked this returns the existing URL (edit) or null.
+      const imageUrl = await imageField.uploadIfNeeded()
+
+      // 3) Short-lived JWT for the Express API.
       const { data: tokenData, error: tokenError } = await authClient.token()
       if (tokenError || !tokenData?.token) {
         throw new Error(
@@ -119,16 +128,16 @@ function BookForm({ mode, initial }: BookFormProps) {
         category: parsed.data.category,
         totalCopies: parsed.data.totalCopies,
         description: parsed.data.description ?? "",
-        image: parsed.data.image || undefined,
+        image: imageUrl ?? undefined,
       }
 
-      // 3) Create or update.
+      // 4) Create or update.
       const book =
         mode === "edit" && initial
           ? await updateBook(initial.id, input, tokenData.token)
           : await createBook(input, tokenData.token)
 
-      // 4) Feedback + navigate to the book's details page.
+      // 5) Feedback + navigate to the book's details page.
       toast.success(mode === "edit" ? "Book updated" : "Book added!", {
         description:
           mode === "edit"
@@ -300,8 +309,27 @@ function BookForm({ mode, initial }: BookFormProps) {
             </div>
           </div>
 
-          {/* Book Image (imgbb upload) */}
-          <CoverField id="book-image" value={image} onValueChange={setImage} />
+          {/* Book Image — preview only; uploaded to imgbb when the form is saved */}
+          <ImageUploadField
+            id="book-image"
+            label="Book Image"
+            shape="cover"
+            previewAlt="Selected book cover preview"
+            previewUrl={imageField.previewUrl}
+            uploadLabel="Upload cover"
+            changeLabel="Change cover"
+            statusMessage={
+              imageField.hasPendingFile
+                ? "Image selected — it will be uploaded when you save."
+                : "Cover uploaded — it will be shown on the book card."
+            }
+            hint="JPG, PNG or WebP — max 5 MB. Optional — a placeholder is shown if empty."
+            error={imageField.error}
+            uploading={busy && imageField.hasPendingFile}
+            disabled={busy}
+            onFileSelect={imageField.selectFile}
+            onRemove={imageField.remove}
+          />
 
           {/* Short Description */}
           <div className="flex flex-col gap-2">

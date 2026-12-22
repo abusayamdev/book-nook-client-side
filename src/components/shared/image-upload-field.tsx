@@ -2,11 +2,9 @@
 
 import * as React from "react"
 import { CheckCircle2, ImageIcon, LoaderCircle, Upload, X } from "lucide-react"
-import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { uploadImage } from "@/lib/upload"
 import { cn } from "@/lib/utils"
 
 type ImageUploadFieldProps = {
@@ -14,78 +12,65 @@ type ImageUploadFieldProps = {
   id: string
   /** field label above the preview */
   label: string
-  /** Hosted image URL (empty until something is uploaded) */
-  value: string
-  onValueChange: (value: string) => void
   /** circle = profile photo, cover = book cover (3:4 rectangle) */
   shape?: "circle" | "cover"
+  /** What to preview: hosted image URL or a local blob: URL. null = no image yet */
+  previewUrl: string | null
   /** alt text of the preview image */
   previewAlt: string
   /** button text when there is no image yet, e.g. "Upload photo" */
   uploadLabel: string
   /** button text when an image exists, e.g. "Change photo" */
   changeLabel: string
-  /** green status line shown after a successful upload */
-  uploadedMessage: string
-  /** helper line shown before upload / when there is an error */
+  /** green status line shown while an image is present */
+  statusMessage: string
+  /** helper line shown before an image is selected */
   hint?: string
+  /** validation / upload error message */
+  error?: string | null
+  /** true while the parent form is uploading this image during submit */
+  uploading?: boolean
+  /** true while the parent form is busy (disables the controls) */
+  disabled?: boolean
+  /** Called with the chosen File — the parent keeps it and uploads on save */
+  onFileSelect: (file: File) => void
+  onRemove: () => void
 }
 
 /**
- * Generic "pick an image from your computer" field used for the profile photo
- * (Register) and the book cover (Add / Edit Book).
+ * Presentational image picker used for the profile photo (Register) and the
+ * book cover (Add / Edit Book).
  *
- * Flow: click the upload button → choose a JPG/PNG/WebP (max 5 MB) →
- * uploadImage() → POST /api/uploads/image (our server → imgbb) → the returned
- * URL is written to the form state and shown in the preview box.
+ * It only PREVIEWS the chosen file (local blob URL) — it never uploads on
+ * selection. The parent form calls uploadIfNeeded() / uploadImage() when it
+ * is actually saved, so the picture goes to imgbb once, at save time.
  */
 function ImageUploadField({
   id,
   label,
-  value,
-  onValueChange,
   shape = "circle",
+  previewUrl,
   previewAlt,
   uploadLabel,
   changeLabel,
-  uploadedMessage,
+  statusMessage,
   hint = "JPG, PNG or WebP — max 5 MB.",
+  error,
+  uploading = false,
+  disabled = false,
+  onFileSelect,
+  onRemove,
 }: ImageUploadFieldProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null)
-  const [uploading, setUploading] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
   // Remember which URL failed to load so the fallback icon is shown instead.
   const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
+  const showPreview = Boolean(previewUrl) && failedUrl !== previewUrl
 
-  const showPreview = Boolean(value) && failedUrl !== value
-
-  async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     // Reset the input so picking the same file again still fires onChange.
     event.target.value = ""
-    if (!file) return
-
-    setError(null)
-    setUploading(true)
-    try {
-      const url = await uploadImage(file)
-      onValueChange(url)
-      toast.success("Image uploaded", { description: uploadedMessage })
-    } catch (uploadError) {
-      const message =
-        uploadError instanceof Error
-          ? uploadError.message
-          : "Image upload failed. Please try again."
-      setError(message)
-      toast.error("Upload failed", { description: message })
-    } finally {
-      setUploading(false)
-    }
-  }
-
-  function handleRemove() {
-    setError(null)
-    onValueChange("")
+    if (file) onFileSelect(file)
   }
 
   return (
@@ -93,7 +78,7 @@ function ImageUploadField({
       <Label htmlFor={id}>{label}</Label>
 
       <div className="flex items-start gap-4">
-        {/* Preview: uploaded image, or a placeholder box before upload */}
+        {/* Preview: selected image or a placeholder box before selection */}
         <div
           className={cn(
             "relative flex shrink-0 items-center justify-center overflow-hidden border bg-muted",
@@ -101,14 +86,14 @@ function ImageUploadField({
           )}
           aria-live="polite"
         >
-          {showPreview ? (
-            // eslint-disable-next-line @next/next/no-img-element -- remote imgbb URL; plain img avoids next/image host config
+          {showPreview && previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- preview can be a local blob: URL or a remote imgbb URL
             <img
-              key={value}
-              src={value}
+              key={previewUrl}
+              src={previewUrl}
               alt={previewAlt}
               className="size-full object-cover"
-              onError={() => setFailedUrl(value)}
+              onError={() => setFailedUrl(previewUrl)}
             />
           ) : (
             <ImageIcon
@@ -116,7 +101,7 @@ function ImageUploadField({
               aria-hidden="true"
             />
           )}
-          {/* Spinner overlay while uploading */}
+          {/* Spinner overlay while the image is being uploaded on submit */}
           {uploading ? (
             <div className="absolute inset-0 flex items-center justify-center bg-background/70">
               <LoaderCircle className="size-5 animate-spin text-foreground" aria-hidden="true" />
@@ -130,7 +115,7 @@ function ImageUploadField({
               type="button"
               variant="outline"
               size="sm"
-              disabled={uploading}
+              disabled={uploading || disabled}
               onClick={() => fileInputRef.current?.click()}
             >
               {uploading ? (
@@ -138,27 +123,36 @@ function ImageUploadField({
               ) : (
                 <Upload aria-hidden="true" />
               )}
-              {uploading ? "Uploading…" : value ? changeLabel : uploadLabel}
+              {uploading ? "Uploading…" : previewUrl ? changeLabel : uploadLabel}
             </Button>
 
-            {value && !uploading ? (
-              <Button type="button" variant="ghost" size="sm" onClick={handleRemove}>
+            {previewUrl && !uploading ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={disabled}
+                onClick={onRemove}
+              >
                 <X aria-hidden="true" /> Remove
               </Button>
             ) : null}
           </div>
 
-          {value && !uploading && !error ? (
+          {/* Status / hint text under the buttons */}
+          {uploading ? (
+            <p className="text-xs text-muted-foreground">Uploading image…</p>
+          ) : error ? (
+            <p className="text-xs text-destructive" role="alert">
+              {error}
+            </p>
+          ) : showPreview ? (
             <p
               className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400"
               role="status"
             >
               <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-              {uploadedMessage}
-            </p>
-          ) : error ? (
-            <p className="text-xs text-destructive" role="alert">
-              {error}
+              {statusMessage}
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">{hint}</p>
