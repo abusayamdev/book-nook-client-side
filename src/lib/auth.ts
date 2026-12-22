@@ -3,54 +3,89 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb"
 import { nextCookies } from "better-auth/next-js"
 import { jwt } from "better-auth/plugins"
 
+import { isGoogleLoginEnabled } from "@/lib/auth-config"
 import { getDb, getMongoClient } from "@/lib/db"
 
-// Server-only Better Auth instance (Next.js-hosted, MongoDB adapter).
-// Session cookie handles browser↔auth state; the JWT plugin issues
-// short-lived bearer tokens for the separate Express API (Phase 1/2 spikes).
-// Email verification and password reset are intentionally NOT enabled
-// (assignment requirement).
+/**
+ * Better Auth server configuration (server-only file).
+ *
+ * This object is the single source of truth for authentication:
+ *  - who the user is (user / session / account collections in MongoDB),
+ *  - how the browser proves identity (httpOnly session cookie),
+ *  - how the Express API can verify the same user (JWT plugin → JWKS).
+ *
+ * The API route at src/app/api/auth/[...all]/route.ts forwards every
+ * `/api/auth/*` request to this instance.
+ *
+ * Note: email verification and password reset are intentionally NOT enabled
+ * (per the assignment requirements).
+ */
 
+// Public origin of this Next.js app (also used as JWT issuer + audience).
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000"
+
+// Atlas (mongodb+srv) supports transactions, so we pass the MongoClient there.
+// A local standalone MongoDB does not, so transactions are disabled for it.
 const isAtlas = (process.env.MONGODB_URI ?? "").startsWith("mongodb+srv://")
-const googleClientId = process.env.GOOGLE_CLIENT_ID
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
 export const auth = betterAuth({
+  // Secret used to sign/encrypt auth data (from BETTER_AUTH_SECRET in .env.local).
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL,
+
+  // Origins allowed to start an auth request (this app + localhost for dev).
   trustedOrigins: Array.from(new Set([baseURL, "http://localhost:3000"])),
+
+  // Where users, sessions and accounts are stored (MongoDB via the adapter).
   database: mongodbAdapter(
     getDb(),
     isAtlas ? { client: getMongoClient() } : { transaction: false }
   ),
+
+  // Email + password sign-in / sign-up.
+  // minPasswordLength 6 matches the assignment rule; the Register form also
+  // enforces the uppercase + lowercase requirement before calling the API.
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 6,
     maxPasswordLength: 128,
   },
-  ...(googleClientId && googleClientSecret
+
+  // Google OAuth is only registered when both keys exist in the environment.
+  // (The UI still shows the button and explains what is missing.)
+  ...(isGoogleLoginEnabled()
     ? {
         socialProviders: {
           google: {
-            clientId: googleClientId,
-            clientSecret: googleClientSecret,
+            clientId: process.env.GOOGLE_CLIENT_ID as string,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
           },
         },
       }
     : {}),
+
   plugins: [
+    /**
+     * JWT plugin: issues short-lived signed tokens (GET /api/auth/token).
+     * The separate Express API verifies these tokens with the public keys
+     * from GET /api/auth/jwks — it never receives the session cookie.
+     *
+     * The default payload contains the whole user profile; we keep only the
+     * user id so bearer tokens do not leak name/email everywhere.
+     */
     jwt({
       jwt: {
         issuer: baseURL,
         audience: baseURL,
         expirationTime: "15m",
-        // Keep bearer tokens minimal — the default payload embeds the
-        // whole user profile (name/email). The API only needs the id (sub).
         definePayload: ({ user }) => ({ id: user.id }),
       },
     }),
-    // Must be the last plugin (official Next.js integration guidance).
+
+    /**
+     * nextCookies: lets Better Auth set cookies from Server Actions.
+     * It must be the LAST plugin in the array (official Next.js guidance).
+     */
     nextCookies(),
   ],
 })

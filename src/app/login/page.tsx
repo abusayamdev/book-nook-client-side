@@ -12,19 +12,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { isGoogleLoginEnabled } from "@/lib/auth-config"
 
 export const metadata: Metadata = {
   title: "BookNook | Login",
   description: "Login to BookNook to borrow and share books.",
 }
 
+/**
+ * /login page (Server Component).
+ *
+ * It only renders the layout; the interactive form lives in
+ * `<LoginForm />` (a Client Component).
+ *
+ * `googleEnabled` is just a boolean — whether the server has Google OAuth
+ * keys configured. The keys themselves never reach the browser.
+ */
 export default function LoginPage() {
-  const googleEnabled = Boolean(
-    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
-  )
+  const googleEnabled = isGoogleLoginEnabled()
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
+      {/* Page heading */}
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
         <span className="flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
           <BookOpen className="size-6" aria-hidden="true" />
@@ -40,16 +49,25 @@ export default function LoginPage() {
       <Card>
         <CardHeader>
           <CardTitle>Login</CardTitle>
-          <CardDescription>Enter your email and password to continue.</CardDescription>
+          <CardDescription>
+            Enter your email and password to continue.
+          </CardDescription>
         </CardHeader>
         <CardContent>
+          {/*
+            LoginForm reads `?next=` with useSearchParams(), so it needs a
+            Suspense boundary around it (Next.js requirement for static pages).
+          */}
           <Suspense>
             <LoginForm googleEnabled={googleEnabled} />
           </Suspense>
         </CardContent>
         <CardFooter className="justify-center text-sm text-muted-foreground">
           New to BookNook?{" "}
-          <Link href="/register" className="font-medium text-foreground underline underline-offset-4 hover:no-underline">
+          <Link
+            href="/register"
+            className="font-medium text-foreground underline underline-offset-4 hover:no-underline"
+          >
             Create an account
           </Link>
         </CardFooter>
