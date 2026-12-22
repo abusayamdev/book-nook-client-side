@@ -128,3 +128,53 @@
     @apply font-sans;
   }
 }
+
+/* --- Home hero banner (Swiper) ------------------------------------------ */
+/* Dots and arrows sit on top of coloured slides, so they are white. */
+.hero-swiper {
+  --swiper-navigation-color: #ffffff;
+  --swiper-navigation-size: 40px;
+  --swiper-navigation-sides-offset: 14px;
+  --swiper-pagination-color: #ffffff;
+  --swiper-pagination-bullet-inactive-color: rgba(255, 255, 255, 0.55);
+  --swiper-pagination-bullet-inactive-opacity: 1;
+  --swiper-pagination-bullet-size: 8px;
+  --swiper-pagination-bullet-horizontal-gap: 5px;
+  --swiper-pagination-bottom: 16px;
+}
+
+/* Arrows: circular translucent buttons, hidden on small screens (swipe works) */
+.hero-swiper .swiper-button-prev,
+.hero-swiper .swiper-button-next {
+  display: none;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(4px);
+}
+
+.hero-swiper .swiper-button-prev svg,
+.hero-swiper .swiper-button-next svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 768px) {
+  .hero-swiper .swiper-button-prev,
+  .hero-swiper .swiper-button-next {
+    display: flex;
+  }
+}
+
+.hero-swiper .swiper-pagination-bullet {
+  background: var(--swiper-pagination-bullet-inactive-color);
+  opacity: 1;
+  transition:
+    width 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.hero-swiper .swiper-pagination-bullet-active {
+  width: 22px;
+  border-radius: 9999px;
+  background: var(--swiper-pagination-color);
+}
