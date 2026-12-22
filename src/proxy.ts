@@ -36,7 +36,15 @@ export function proxy(request: NextRequest) {
 
 // The proxy runs only on the private routes (Next.js requires this to be a
 // literal object so it can be read at build time).
-// Add new private routes (e.g. "/books/:id") to this list.
+//  - /books/:id  → Book Details (the assignment lists it as a private route)
+//  - /add-book, /my-books, /my-borrows, /my-profile → member pages
+// Note: /books (All Books) stays public — "/books/:id" only matches one extra segment.
 export const config = {
-  matcher: ["/add-book", "/my-books", "/my-borrows", "/my-profile"],
+  matcher: [
+    "/add-book",
+    "/my-books",
+    "/my-borrows",
+    "/my-profile",
+    "/books/:id",
+  ],
 }
