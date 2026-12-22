@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { PasswordInput } from "@/components/auth/password-input"
+import { PhotoField } from "@/components/auth/photo-field"
 import { getSafeNext } from "@/components/auth/safe-next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -177,17 +178,23 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
           ) : null}
         </div>
 
-        {/* Photo URL (optional) */}
+        {/* Photo: paste an image URL or upload from the computer (imgbb) */}
         <div className="flex flex-col gap-2">
-          <Label htmlFor="register-photo">Photo URL</Label>
-          <Input
+          <PhotoField
             id="register-photo"
-            type="url"
-            autoComplete="photo"
-            placeholder="https://… (optional)"
             value={photoUrl}
-            onChange={(event) => setPhotoUrl(event.target.value)}
-            aria-invalid={fieldErrors.photoUrl ? true : undefined}
+            onValueChange={(value) => {
+              setPhotoUrl(value)
+              // typing / uploading a new value clears the old URL error
+              if (fieldErrors.photoUrl) {
+                setFieldErrors((previous) => {
+                  const next = { ...previous }
+                  delete next.photoUrl
+                  return next
+                })
+              }
+            }}
+            invalid={Boolean(fieldErrors.photoUrl)}
           />
           {fieldErrors.photoUrl ? (
             <p className="text-sm text-destructive">{fieldErrors.photoUrl}</p>
