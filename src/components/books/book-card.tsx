@@ -45,9 +45,9 @@ function BookCard({ book }: { book: Book }) {
             className="size-full object-cover transition-transform duration-300 group-hover/card:scale-[1.03]"
           />
         ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-muted to-secondary text-muted-foreground">
-            <BookOpen className="size-10" aria-hidden="true" />
-            <span className="line-clamp-2 px-4 text-center text-xs font-medium">
+          <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-muted to-secondary text-muted-foreground">
+            <BookOpen className="size-8" aria-hidden="true" />
+            <span className="line-clamp-2 px-3 text-center text-[11px] font-medium">
               {book.title}
             </span>
           </div>
@@ -55,45 +55,46 @@ function BookCard({ book }: { book: Book }) {
 
         <Badge
           variant="secondary"
-          className="absolute top-2 left-2 shadow-sm ring-1 ring-foreground/10"
+          className="absolute top-1.5 left-1.5 h-5 px-2 text-[11px] shadow-sm ring-1 ring-foreground/10"
         >
           {book.category}
         </Badge>
       </div>
 
       {/* Title + author */}
-      <CardHeader className="gap-1 pt-4">
-        <CardTitle className="line-clamp-2 text-base leading-snug" title={book.title}>
+      <CardHeader className="gap-0.5 px-3 pt-3">
+        <CardTitle
+          className="line-clamp-2 text-sm leading-snug font-semibold"
+          title={book.title}
+        >
           {book.title}
         </CardTitle>
-        <CardDescription className="line-clamp-1">
+        <CardDescription className="line-clamp-1 text-xs">
           by {book.author}
         </CardDescription>
       </CardHeader>
 
       {/* Availability */}
-      <CardContent className="flex flex-1 flex-col justify-end pt-3 pb-4">
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <CardContent className="flex flex-1 flex-col justify-end px-3 pt-2 pb-3">
+        <p className="flex items-center gap-1.5 text-[11px] leading-snug text-muted-foreground sm:text-xs">
           <span
             className={cn(
-              "size-2 shrink-0 rounded-full",
+              "size-1.5 shrink-0 rounded-full",
               book.isAvailable ? "bg-emerald-500" : "bg-destructive"
             )}
             aria-hidden="true"
           />
           {book.isAvailable
-            ? `Available · ${book.availableCopies} of ${book.totalCopies} ${
-                book.totalCopies === 1 ? "copy" : "copies"
-              }`
+            ? `${book.availableCopies} of ${book.totalCopies} available`
             : "All copies borrowed"}
         </p>
       </CardContent>
 
       {/* CTA */}
-      <CardFooter>
+      <CardFooter className="px-3 py-2.5">
         <Link
           href={`/books/${book.id}`}
-          className={cn(buttonVariants({ size: "sm" }), "w-full")}
+          className={cn(buttonVariants({ size: "sm" }), "h-7 w-full text-xs")}
         >
           View Details
         </Link>
