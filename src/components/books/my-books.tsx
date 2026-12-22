@@ -280,8 +280,8 @@ function MyBooks() {
   if (!userId) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-        <Card className="items-center text-center">
-          <CardHeader className="items-center gap-2">
+        <Card className="w-full items-center text-center">
+          <CardHeader className="w-full items-center gap-2">
             <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <LogIn className="size-6" aria-hidden="true" />
             </span>
@@ -332,8 +332,8 @@ function MyBooks() {
       {/* Body */}
       <div className="mt-8">
         {error ? (
-          <Card className="mx-auto max-w-md items-center text-center">
-            <CardHeader className="items-center gap-2">
+          <Card className="mx-auto w-full max-w-md items-center text-center">
+            <CardHeader className="w-full items-center gap-2">
               <span className="flex size-12 items-center justify-center rounded-full bg-muted text-destructive">
                 <CircleAlert className="size-6" aria-hidden="true" />
               </span>
@@ -357,8 +357,8 @@ function MyBooks() {
             </p>
           </div>
         ) : totalBooks === 0 ? (
-          <Card className="mx-auto max-w-md items-center text-center">
-            <CardHeader className="items-center gap-2">
+          <Card className="mx-auto w-full max-w-md items-center text-center">
+            <CardHeader className="w-full items-center gap-2">
               <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <Library className="size-6" aria-hidden="true" />
               </span>

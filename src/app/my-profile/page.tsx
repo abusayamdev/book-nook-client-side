@@ -69,7 +69,7 @@ export default function MyProfilePage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
       <Card>
-        <CardHeader className="items-center text-center">
+        <CardHeader className="w-full items-center text-center">
           <Avatar size="lg">
             {user.image ? <AvatarImage src={user.image} alt={user.name} /> : null}
             <AvatarFallback delay={0}>{getInitials(user.name)}</AvatarFallback>

@@ -473,13 +473,13 @@ function MyBorrows() {
   if (!userId) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-        <Card className="items-center text-center">
-          <CardHeader className="items-center gap-2">
+        <Card className="w-full items-center text-center">
+          <CardHeader className="w-full items-center gap-2">
             <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <LogIn className="size-6" aria-hidden="true" />
             </span>
             <CardTitle className="text-xl">Login required</CardTitle>
-            <CardDescription>
+            <CardDescription className="max-w-sm text-balance">
               Sign in to see the books you have borrowed and return them.
             </CardDescription>
           </CardHeader>
@@ -515,13 +515,13 @@ function MyBorrows() {
     )
   } else if (loadError) {
     body = (
-      <Card className="mx-auto max-w-md items-center text-center">
-        <CardHeader className="items-center gap-2">
+      <Card className="mx-auto w-full max-w-md items-center text-center">
+        <CardHeader className="w-full items-center gap-2">
           <span className="flex size-12 items-center justify-center rounded-full bg-muted text-destructive">
             <CircleAlert className="size-6" aria-hidden="true" />
           </span>
           <CardTitle className="text-xl">Could not load your borrows</CardTitle>
-          <CardDescription>{loadError}</CardDescription>
+          <CardDescription className="max-w-sm text-balance">{loadError}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap justify-center gap-2">
           <Button type="button" variant="outline" onClick={retry}>
@@ -536,40 +536,37 @@ function MyBorrows() {
   } else if (pageData && items.length === 0) {
     body =
       tab === "active" ? (
-        <Card className="mx-auto max-w-md items-center text-center">
-          <CardHeader className="items-center gap-2">
-            <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <BookOpen className="size-6" aria-hidden="true" />
-            </span>
+        <Card className="mx-auto w-full max-w-md items-center gap-4 px-6 py-8 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <BookOpen className="size-7" aria-hidden="true" />
+          </span>
+          <div className="flex w-full flex-col items-center gap-2">
             <CardTitle className="text-xl">No active borrows</CardTitle>
-            <CardDescription>
-              You don&apos;t have any books borrowed right now. Find something
-              good in the catalogue and borrow a copy.
+            <CardDescription className="max-w-sm text-balance">
+              You don&apos;t have any books borrowed right now. Browse the
+              catalogue, pick something you like, and it will show up here
+              with its due date.
             </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/books" className={buttonVariants()}>
-              <Library aria-hidden="true" /> Browse Books
-            </Link>
-          </CardContent>
+          </div>
+          <Link href="/books" className={cn(buttonVariants(), "mt-1")}>
+            <Library aria-hidden="true" /> Browse Books
+          </Link>
         </Card>
       ) : (
-        <Card className="mx-auto max-w-md items-center text-center">
-          <CardHeader className="items-center gap-2">
-            <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <History className="size-6" aria-hidden="true" />
-            </span>
+        <Card className="mx-auto w-full max-w-md items-center gap-4 px-6 py-8 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <History className="size-7" aria-hidden="true" />
+          </span>
+          <div className="flex w-full flex-col items-center gap-2">
             <CardTitle className="text-xl">No history yet</CardTitle>
-            <CardDescription>
-              Books you return will appear here so you can look back at what
-              you&apos;ve read.
+            <CardDescription className="max-w-sm text-balance">
+              Books you return will appear here, so you can look back at
+              everything you&apos;ve read.
             </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link href="/books" className={buttonVariants()}>
-              <Library aria-hidden="true" /> Browse Books
-            </Link>
-          </CardContent>
+          </div>
+          <Link href="/books" className={cn(buttonVariants(), "mt-1")}>
+            <Library aria-hidden="true" /> Browse Books
+          </Link>
         </Card>
       )
   } else if (pageData) {

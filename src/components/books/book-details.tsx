@@ -162,8 +162,8 @@ function BookDetails({ bookId }: { bookId: string }) {
   if (!user) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-        <Card className="items-center text-center">
-          <CardHeader className="items-center gap-2">
+        <Card className="w-full items-center text-center">
+          <CardHeader className="w-full items-center gap-2">
             <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               <LogIn className="size-6" aria-hidden="true" />
             </span>
@@ -189,8 +189,8 @@ function BookDetails({ bookId }: { bookId: string }) {
   if (state.status === "error") {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12">
-        <Card className="items-center text-center">
-          <CardHeader className="items-center gap-2">
+        <Card className="w-full items-center text-center">
+          <CardHeader className="w-full items-center gap-2">
             <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
               {state.notFound ? (
                 <BookOpen className="size-6" aria-hidden="true" />

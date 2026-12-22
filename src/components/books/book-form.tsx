@@ -182,8 +182,8 @@ function BookForm({ mode, initial }: BookFormProps) {
 
   if (!user) {
     return (
-      <Card className="mx-auto max-w-md items-center text-center">
-        <CardHeader className="items-center gap-2">
+      <Card className="mx-auto w-full max-w-md items-center text-center">
+        <CardHeader className="w-full items-center gap-2">
           <span className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <LogIn className="size-6" aria-hidden="true" />
           </span>
