@@ -178,28 +178,12 @@ function RegisterForm({ googleEnabled }: RegisterFormProps) {
           ) : null}
         </div>
 
-        {/* Photo: paste an image URL or upload from the computer (imgbb) */}
-        <div className="flex flex-col gap-2">
-          <PhotoField
-            id="register-photo"
-            value={photoUrl}
-            onValueChange={(value) => {
-              setPhotoUrl(value)
-              // typing / uploading a new value clears the old URL error
-              if (fieldErrors.photoUrl) {
-                setFieldErrors((previous) => {
-                  const next = { ...previous }
-                  delete next.photoUrl
-                  return next
-                })
-              }
-            }}
-            invalid={Boolean(fieldErrors.photoUrl)}
-          />
-          {fieldErrors.photoUrl ? (
-            <p className="text-sm text-destructive">{fieldErrors.photoUrl}</p>
-          ) : null}
-        </div>
+        {/* Photo: upload from the computer (imgbb) — optional */}
+        <PhotoField
+          id="register-photo"
+          value={photoUrl}
+          onValueChange={setPhotoUrl}
+        />
 
         {/* Password */}
         <div className="flex flex-col gap-2">

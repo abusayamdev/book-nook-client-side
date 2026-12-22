@@ -6,34 +6,29 @@ import { toast } from "sonner"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB (same limit as the server route)
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"]
 
 type PhotoFieldProps = {
-  /** id of the URL input (Label htmlFor) */
+  /** id for the hidden file input (Label htmlFor points to it) */
   id: string
-  /** current photo URL — pasted link or the imgbb URL after an upload */
+  /** Hosted photo URL (empty until the user uploads an image) */
   value: string
   onValueChange: (value: string) => void
-  /** true when the URL field has a validation error */
-  invalid?: boolean
 }
 
 /**
- * Profile photo field for the Register form.
+ * Photo upload field for the Register form (upload-only — no URL input).
  *
- * Two ways to set the photo:
- *  1. paste an image URL, or
- *  2. click "Upload" → pick an image from the computer → the file goes to
- *     our server route (/api/uploads/avatar) → imgbb → the returned URL
- *     is written into the same field.
+ * Flow: click "Upload photo" → choose an image from the computer →
+ * POST /api/uploads/avatar → server sends it to imgbb → the returned URL
+ * is stored in the form state (`onValueChange`) and shown as a preview.
  *
  * The browser never sees the imgbb API key; only our server holds it.
  */
-function PhotoField({ id, value, onValueChange, invalid }: PhotoFieldProps) {
+function PhotoField({ id, value, onValueChange }: PhotoFieldProps) {
   const fileInputRef = React.useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -76,10 +71,10 @@ function PhotoField({ id, value, onValueChange, invalid }: PhotoFieldProps) {
         return
       }
 
-      // Success: put the hosted imgbb URL into the Photo URL field.
+      // Success: keep the hosted imgbb URL in the form state.
       onValueChange(json.data.url)
       toast.success("Photo uploaded", {
-        description: "The image URL was filled in below.",
+        description: "Your photo will be shown on your account.",
       })
     } catch {
       const message = "Could not reach the upload service. Please try again."
@@ -92,62 +87,49 @@ function PhotoField({ id, value, onValueChange, invalid }: PhotoFieldProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>Photo URL</Label>
-      <div className="flex items-start gap-3">
-        {/* Live preview of whatever URL is currently in the field */}
-        <Avatar size="lg" className="mt-0.5">
-          {value.trim() ? <AvatarImage src={value.trim()} alt="Photo preview" /> : null}
+      <Label htmlFor={id}>Photo (optional)</Label>
+      <div className="flex items-center gap-3">
+        {/* Preview of the uploaded photo (or a placeholder icon) */}
+        <Avatar size="lg">
+          {value ? <AvatarImage src={value} alt="Photo preview" /> : null}
           <AvatarFallback delay={0}>
             <ImageIcon className="size-4" aria-hidden="true" />
           </AvatarFallback>
         </Avatar>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex gap-2">
-            <Input
-              id={id}
-              type="url"
-              autoComplete="photo"
-              placeholder="https://… (optional)"
-              value={value}
-              onChange={(event) => onValueChange(event.target.value)}
-              aria-invalid={invalid || Boolean(error) ? true : undefined}
-              className="min-w-0 flex-1"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              className="shrink-0"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {uploading ? (
-                <LoaderCircle className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Upload aria-hidden="true" />
-              )}
-              {uploading ? "Uploading…" : "Upload"}
-            </Button>
-            {/* Hidden native file input, triggered by the Upload button */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              aria-label="Choose a photo from your computer"
-              onChange={handleFile}
-            />
-          </div>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {uploading ? (
+              <LoaderCircle className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Upload aria-hidden="true" />
+            )}
+            {uploading ? "Uploading…" : value ? "Change photo" : "Upload photo"}
+          </Button>
           {error ? (
             <p className="text-xs text-destructive" role="alert">
               {error}
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Paste a link or upload an image from your computer (JPG, PNG or
-              WebP, max 5 MB).
+              JPG, PNG or WebP — max 5 MB.
             </p>
           )}
+          {/* Hidden native file input, triggered by the Upload button / Label */}
+          <input
+            id={id}
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={handleFile}
+          />
         </div>
       </div>
     </div>
