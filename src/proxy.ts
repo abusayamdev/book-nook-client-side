@@ -37,8 +37,10 @@ export function proxy(request: NextRequest) {
 // The proxy runs only on the private routes (Next.js requires this to be a
 // literal object so it can be read at build time).
 //  - /books/:id  → Book Details (the assignment lists it as a private route)
+//  - /books/:id/edit → Edit Book (owner-only; the page + API check ownership)
 //  - /add-book, /my-books, /my-borrows, /my-profile → member pages
-// Note: /books (All Books) stays public — "/books/:id" only matches one extra segment.
+// Note: /books (All Books) stays public — "/books/:id" only matches one segment,
+// so the nested edit route needs its own matcher entry.
 export const config = {
   matcher: [
     "/add-book",
@@ -46,5 +48,6 @@ export const config = {
     "/my-borrows",
     "/my-profile",
     "/books/:id",
+    "/books/:id/edit",
   ],
 }

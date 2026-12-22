@@ -8,6 +8,7 @@ import {
   CircleAlert,
   LoaderCircle,
   LogIn,
+  Pencil,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -323,6 +324,15 @@ function BookDetails({ bookId }: { bookId: string }) {
                   <Button type="button" size="lg" className="h-10 rounded-full px-6" disabled>
                     You cannot borrow your own book
                   </Button>
+                  <Link
+                    href={`/books/${book.id}/edit`}
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "lg" }),
+                      "h-10 rounded-full px-5"
+                    )}
+                  >
+                    <Pencil aria-hidden="true" /> Edit Book
+                  </Link>
                   <Link
                     href="/my-books"
                     className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-full px-5")}

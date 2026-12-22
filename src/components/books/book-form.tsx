@@ -122,13 +122,16 @@ function BookForm({ mode, initial }: BookFormProps) {
       }
 
       // Only the fields the API accepts (owner, dates, availability are set server-side).
+      // In edit mode a removed cover must be sent as `null` so the API clears it.
+      const image =
+        imageUrl ?? (mode === "edit" && initial?.image ? null : undefined)
       const input = {
         title: parsed.data.title,
         author: parsed.data.author,
         category: parsed.data.category,
         totalCopies: parsed.data.totalCopies,
         description: parsed.data.description ?? "",
-        image: imageUrl ?? undefined,
+        image,
       }
 
       // 4) Create or update.
