@@ -2,19 +2,17 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
   BookOpen,
   ChevronDown,
-  History,
-  Library,
   LogOut,
   Menu,
   Monitor,
   Moon,
-  Plus,
   Sun,
+  User,
 } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -46,6 +44,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { signOut, useSession } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 type NavLink = {
@@ -55,7 +54,7 @@ type NavLink = {
 
 const publicLinks: NavLink[] = [
   { label: "Home", href: "/" },
-  { label: "Books", href: "/books" },
+  { label: "All Books", href: "/books" },
 ]
 
 const userLinks: NavLink[] = [
@@ -86,8 +85,19 @@ type NavbarProps = {
   onSignOut?: () => void
 }
 
-function Navbar({ userName = null, userEmail = null, userImage = null, onSignOut }: NavbarProps) {
+function Navbar({
+  userName: userNameProp = null,
+  userEmail: userEmailProp = null,
+  userImage: userImageProp = null,
+  onSignOut,
+}: NavbarProps) {
   const pathname = usePathname() ?? "/"
+  const router = useRouter()
+  const { data: session } = useSession()
+  const currentUser = session?.user
+  const userName = userNameProp ?? currentUser?.name ?? null
+  const userEmail = userEmailProp ?? currentUser?.email ?? null
+  const userImage = userImageProp ?? currentUser?.image ?? null
   const { resolvedTheme, theme, setTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const mounted = React.useSyncExternalStore(
@@ -95,6 +105,15 @@ function Navbar({ userName = null, userEmail = null, userImage = null, onSignOut
     () => true,
     () => false
   )
+
+  const handleSignOut =
+    onSignOut ??
+    (async () => {
+      await signOut()
+      setMobileOpen(false)
+      router.push("/")
+      router.refresh()
+    })
 
   const links = userName ? [...publicLinks, ...userLinks] : publicLinks
   const isDark = mounted && resolvedTheme === "dark"
@@ -210,18 +229,11 @@ function Navbar({ userName = null, userEmail = null, userImage = null, onSignOut
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/add-book" />}>
-                  <Plus aria-hidden="true" /> Add Book
+                <DropdownMenuItem render={<Link href="/my-profile" />}>
+                  <User aria-hidden="true" /> My Profile
                 </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/my-books" />}>
-                  <Library aria-hidden="true" /> My Books
-                </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/my-borrows" />}>
-                  <History aria-hidden="true" /> My Borrows
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={onSignOut}>
-                  <LogOut aria-hidden="true" /> Sign out
+                <DropdownMenuItem onClick={handleSignOut}>
+                  <LogOut aria-hidden="true" /> Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -291,8 +303,8 @@ function Navbar({ userName = null, userEmail = null, userImage = null, onSignOut
                       </Avatar>
                       <span className="truncate text-sm font-medium">{userName}</span>
                     </div>
-                    <Button variant="outline" className="w-full" onClick={onSignOut}>
-                      <LogOut aria-hidden="true" /> Sign out
+                    <Button variant="outline" className="w-full" onClick={handleSignOut}>
+                      <LogOut aria-hidden="true" /> Logout
                     </Button>
                   </>
                 ) : (

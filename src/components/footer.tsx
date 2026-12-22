@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { BookOpen, Globe, Mail, Rss } from "lucide-react"
+import { BookOpen, Clock, Mail, Rss } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
@@ -19,11 +19,13 @@ const accountLinks = [
   { label: "My Borrows", href: "/my-borrows" },
 ]
 
-const socialLinks = [
-  { label: "BookNook on the web", href: "#", icon: Globe },
-  { label: "Email BookNook", href: "#", icon: Mail },
-  { label: "BookNook updates feed", href: "#", icon: Rss },
-]
+function XIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true" focusable="false">
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  )
+}
 
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -55,18 +57,44 @@ function Footer() {
               A small online library where members discover books, contribute
               their own, and borrow copies from each other.
             </p>
+            <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+              <a
+                href="mailto:hello@booknook.app"
+                className="flex items-center gap-2 transition-colors hover:text-foreground"
+              >
+                <Mail className="size-4 shrink-0" aria-hidden="true" />
+                hello@booknook.app
+              </a>
+              <span className="flex items-center gap-2">
+                <Clock className="size-4 shrink-0" aria-hidden="true" />
+                Support: Sat–Thu, 9am–8pm
+              </span>
+            </div>
             <div className="flex items-center gap-1">
-              {socialLinks.map(({ label, href, icon: Icon }) => (
-                <Button
-                  key={label}
-                  variant="ghost"
-                  size="icon"
-                  className="rounded-full text-muted-foreground hover:text-foreground"
-                  render={<a href={href} aria-label={label} />}
-                >
-                  <Icon aria-hidden="true" />
-                </Button>
-              ))}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full text-muted-foreground hover:text-foreground"
+                render={<a href="#" aria-label="BookNook on X" />}
+              >
+                <XIcon className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full text-muted-foreground hover:text-foreground"
+                render={<a href="mailto:hello@booknook.app" aria-label="Email BookNook" />}
+              >
+                <Mail aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full text-muted-foreground hover:text-foreground"
+                render={<a href="#" aria-label="BookNook updates feed" />}
+              >
+                <Rss aria-hidden="true" />
+              </Button>
             </div>
           </div>
 
