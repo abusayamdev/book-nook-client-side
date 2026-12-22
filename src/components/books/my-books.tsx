@@ -71,9 +71,9 @@ function MyBookCard({
             className="size-full object-cover"
           />
         ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-muted to-secondary text-muted-foreground">
-            <BookOpen className="size-10" aria-hidden="true" />
-            <span className="line-clamp-2 px-4 text-center text-xs font-medium">
+          <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-muted to-secondary text-muted-foreground">
+            <BookOpen className="size-8" aria-hidden="true" />
+            <span className="line-clamp-2 px-3 text-center text-[11px] font-medium">
               {book.title}
             </span>
           </div>
@@ -81,65 +81,69 @@ function MyBookCard({
 
         <Badge
           variant="secondary"
-          className="absolute top-2 left-2 shadow-sm ring-1 ring-foreground/10"
+          className="absolute top-1.5 left-1.5 h-5 px-2 text-[11px] shadow-sm ring-1 ring-foreground/10"
         >
           {book.category}
         </Badge>
         {borrowedCopies > 0 ? (
           <Badge
             variant="outline"
-            className="absolute top-2 right-2 bg-background/90 shadow-sm"
+            className="absolute top-1.5 right-1.5 h-5 bg-background/90 px-2 text-[11px] shadow-sm"
           >
             {borrowedCopies} on loan
           </Badge>
         ) : null}
       </div>
 
-      <CardHeader className="gap-1 pt-4">
-        <CardTitle className="line-clamp-2 text-base leading-snug" title={book.title}>
+      <CardHeader className="gap-0.5 px-3 pt-3">
+        <CardTitle
+          className="line-clamp-2 text-sm leading-snug font-semibold"
+          title={book.title}
+        >
           {book.title}
         </CardTitle>
-        <CardDescription className="line-clamp-1">by {book.author}</CardDescription>
+        <CardDescription className="line-clamp-1 text-xs">
+          by {book.author}
+        </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex-1 pt-3 pb-4">
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+      <CardContent className="flex-1 px-3 pt-2 pb-3">
+        <p className="flex items-center gap-1.5 text-[11px] leading-snug text-muted-foreground sm:text-xs">
           <span
             className={cn(
-              "size-2 shrink-0 rounded-full",
+              "size-1.5 shrink-0 rounded-full",
               book.isAvailable ? "bg-emerald-500" : "bg-destructive"
             )}
             aria-hidden="true"
           />
-          {book.availableCopies} of {book.totalCopies}{" "}
-          {book.totalCopies === 1 ? "copy" : "copies"} available
+          {book.availableCopies} of {book.totalCopies} available
         </p>
       </CardContent>
 
-      <CardFooter className="flex flex-wrap gap-2">
+      <CardFooter className="grid grid-cols-2 gap-2 px-3 py-2.5">
         <Link
           href={`/books/${book.id}`}
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
-            "flex-1 gap-1"
+            "w-full gap-1 px-2 text-xs"
           )}
         >
-          <Eye aria-hidden="true" /> View
+          <Eye className="hidden sm:block" aria-hidden="true" /> View
         </Link>
         <Link
           href={`/books/${book.id}/edit`}
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
-            "flex-1 gap-1"
+            "w-full gap-1 px-2 text-xs"
           )}
         >
-          <Pencil aria-hidden="true" /> Edit
+          <Pencil className="hidden sm:block" aria-hidden="true" /> Edit
         </Link>
         <Button
           type="button"
           variant="destructive"
           size="sm"
-          className="flex-1 gap-1"
+          className="col-span-2 w-full gap-1 px-2 text-xs"
           onClick={() => onDelete(book)}
         >
           <Trash2 aria-hidden="true" /> Delete
@@ -388,7 +392,7 @@ function MyBooks() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {books.map((book) => (
                 <MyBookCard key={book.id} book={book} onDelete={openDeleteDialog} />
               ))}
