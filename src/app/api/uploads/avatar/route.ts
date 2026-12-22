@@ -71,13 +71,15 @@ export async function POST(request: Request) {
       | null
 
     if (!imgbbRes.ok || !imgbbJson?.success || !imgbbJson.data?.url) {
-      // Log the reason server-side only — never echo upstream details/keys.
-      console.error(
-        "[uploads/avatar] imgbb upload failed:",
-        imgbbRes.status,
-        imgbbJson?.error?.message ?? "unknown error"
+      // Log the reason server-side and pass imgbb's message to the client
+      // (e.g. "You have been forbidden to use this website." = IP/account block).
+      const upstream = imgbbJson?.error?.message ?? "unknown error"
+      console.error("[uploads/avatar] imgbb upload failed:", imgbbRes.status, upstream)
+      return errorResponse(
+        502,
+        "UPLOAD_FAILED",
+        `imgbb rejected the upload: ${upstream}`
       )
-      return errorResponse(502, "UPLOAD_FAILED", "Image upload failed. Please try again or paste an image URL instead.")
     }
 
     return NextResponse.json(
