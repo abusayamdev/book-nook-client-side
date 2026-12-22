@@ -20,8 +20,15 @@ declare global {
 }
 
 export function getMongoClient(): MongoClient {
-  if (!globalThis.__booknookMongoClient) {
-    globalThis.__booknookMongoClient = new MongoClient(uri ?? FALLBACK_URI)
+  const existing = globalThis.__booknookMongoClient as
+    | (MongoClient & { topology?: { isClosed?: () => boolean } })
+    | undefined
+  // Recreate after HMR reloads / closed topologies (dev + Atlas flakes).
+  if (!existing || existing.topology?.isClosed?.()) {
+    globalThis.__booknookMongoClient = new MongoClient(uri ?? FALLBACK_URI, {
+      serverSelectionTimeoutMS: 60000,
+      connectTimeoutMS: 60000,
+    })
   }
   return globalThis.__booknookMongoClient
 }
