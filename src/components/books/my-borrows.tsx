@@ -145,7 +145,7 @@ function BorrowRow({
               alt={`${borrow.bookTitle} cover`}
               loading="lazy"
               onError={() => setImageFailed(true)}
-              className="size-full object-cover"
+              className="size-full object-contain"
             />
           ) : (
             <div className="flex size-full items-center justify-center text-muted-foreground">

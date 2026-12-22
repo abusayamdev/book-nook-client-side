@@ -247,7 +247,7 @@ function BookDetails({ bookId }: { bookId: string }) {
               <img
                 src={book.image}
                 alt={`${book.title} cover`}
-                className="size-full object-cover"
+                className="size-full object-contain"
                 onError={() => setCoverFailed(true)}
               />
             ) : (

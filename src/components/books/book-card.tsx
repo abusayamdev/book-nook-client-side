@@ -33,8 +33,8 @@ function BookCard({ book }: { book: Book }) {
 
   return (
     <Card className="group/card h-full gap-0 pt-0 transition-shadow hover:shadow-md">
-      {/* Cover image (3:4) */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-muted">
+      {/* Cover image: shorter box, full image always visible (object-contain) */}
+      <div className="relative h-56 w-full overflow-hidden bg-muted sm:h-60">
         {showImage && book.image ? (
           // eslint-disable-next-line @next/next/no-img-element -- covers come from arbitrary hosts (imgbb / legacy URLs)
           <img
@@ -42,7 +42,7 @@ function BookCard({ book }: { book: Book }) {
             alt={`${book.title} cover`}
             loading="lazy"
             onError={() => setImageFailed(true)}
-            className="size-full object-cover transition-transform duration-300 group-hover/card:scale-[1.03]"
+            className="size-full object-contain"
           />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-muted to-secondary text-muted-foreground">

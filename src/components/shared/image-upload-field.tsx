@@ -92,7 +92,10 @@ function ImageUploadField({
               key={previewUrl}
               src={previewUrl}
               alt={previewAlt}
-              className="size-full object-cover"
+              className={cn(
+                "size-full",
+                shape === "circle" ? "object-cover" : "object-contain"
+              )}
               onError={() => setFailedUrl(previewUrl)}
             />
           ) : (
