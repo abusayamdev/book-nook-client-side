@@ -25,12 +25,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { fetchBooks, type BooksPage } from "@/lib/api"
+import { BOOK_CATEGORIES as CATEGORIES } from "@/lib/book-constants"
 import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 12
-
-/** The five categories offered by the Add Book form. */
-const CATEGORIES = ["Fiction", "Science", "History", "Kids", "Others"] as const
 
 const SORTS = ["newest", "oldest", "title_asc", "title_desc"] as const
 type Sort = (typeof SORTS)[number]

@@ -143,6 +143,48 @@ export async function fetchBook(id: string): Promise<Book> {
   return request<Book>(`/books/${encodeURIComponent(id)}`)
 }
 
+/** Fields the Add / Edit Book form sends. The owner is taken from the JWT by the API. */
+export type BookInput = {
+  title: string
+  author: string
+  category: string
+  totalCopies: number
+  description?: string
+  image?: string
+}
+
+/**
+ * POST /books — create a new book.
+ * `token` is the short-lived Better Auth JWT (from authClient.token()).
+ * The API sets createdBy / createdByName from the verified token + user record.
+ */
+export async function createBook(input: BookInput, token: string): Promise<Book> {
+  return request<Book>("/books", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(input),
+  })
+}
+
+/** PATCH /books/:id — update a book. Only the book's owner can do this (API returns 403 otherwise). */
+export async function updateBook(
+  id: string,
+  input: BookInput,
+  token: string
+): Promise<Book> {
+  return request<Book>(`/books/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(input),
+  })
+}
+
 /**
  * POST /borrows — borrow one available copy of a book.
  * `token` is the short-lived Better Auth JWT (from authClient.token()).
