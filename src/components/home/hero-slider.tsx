@@ -1,9 +1,9 @@
 "use client"
 
 import * as React from "react"
-import type { ComponentType } from "react"
+import Image from "next/image"
 import Link from "next/link"
-import { ArrowRight, BookOpen, HandHeart, Library, Sparkles } from "lucide-react"
+import { ArrowRight, Sparkles } from "lucide-react"
 import { Autoplay, Navigation, Pagination } from "swiper/modules"
 import { Swiper, SwiperSlide } from "swiper/react"
 
@@ -12,8 +12,12 @@ import "swiper/css"
 import "swiper/css/navigation"
 import "swiper/css/pagination"
 
+import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+
+/** "light" = dark text on a cream overlay; "dark" = white text on a dark overlay */
+type SlideTone = "light" | "dark"
 
 /** One slide of the home page banner. */
 type HeroSlide = {
@@ -21,10 +25,12 @@ type HeroSlide = {
   eyebrow: string
   title: string
   description: string
-  /** Tailwind gradient classes for the slide background */
-  gradient: string
-  /** Decorative icon shown on the right side (large screens) */
-  icon: ComponentType<{ className?: string }>
+  /** Background photo from /public/images/hero */
+  image: string
+  imageAlt: string
+  tone: SlideTone
+  /** object-position for the photo (keeps the subject visible on small screens) */
+  imageClass: string
 }
 
 const slides: HeroSlide[] = [
@@ -33,67 +39,147 @@ const slides: HeroSlide[] = [
     title: "Find your next great read",
     description:
       "Browse a growing shelf of stories, ideas and guides — all shared by readers in your community.",
-    gradient: "from-emerald-800 via-teal-800 to-cyan-900",
-    icon: BookOpen,
+    image: "/images/hero/hero_1.png",
+    imageAlt:
+      "A reader enjoying an open book at a sunlit library table with shelves behind",
+    tone: "light",
+    imageClass: "object-[72%_50%] sm:object-center",
   },
   {
     eyebrow: "Share your shelf",
     title: "Lend a book, keep stories moving",
     description:
       "Add a book in a minute — upload a cover, set how many copies you have, and let others borrow them.",
-    gradient: "from-indigo-800 via-violet-800 to-fuchsia-900",
-    icon: Library,
+    image: "/images/hero/hero_2.png",
+    imageAlt:
+      "A cosy reading corner with an armchair, stacked books and a warm lamp against a green wall",
+    tone: "dark",
+    imageClass: "object-center",
   },
   {
     eyebrow: "Simple borrowing",
     title: "Borrow in a click, return with ease",
     description:
       "Pick any available copy, keep it for up to 14 days, and return it from My Borrows when you are done.",
-    gradient: "from-amber-800 via-orange-800 to-rose-900",
-    icon: HandHeart,
+    image: "/images/hero/hero_3.png",
+    imageAlt:
+      "An open book and a cup of coffee on a wooden table in warm morning light",
+    tone: "light",
+    imageClass: "object-[58%_50%] sm:object-center",
   },
 ]
 
+/**
+ * Per-tone colours:
+ *  - overlayMobile  : vertical gradient (text sits at the bottom on phones)
+ *  - overlayDesktop : horizontal gradient from the left (text sits on the left)
+ *  - badge / title / text / cta : colours that stay readable above that overlay
+ */
+const tones: Record<
+  SlideTone,
+  {
+    overlayMobile: string
+    overlayDesktop: string
+    badge: string
+    title: string
+    text: string
+    cta: string
+  }
+> = {
+  light: {
+    overlayMobile:
+      "bg-gradient-to-t from-[#F5EAD7] via-[#F5EAD7]/85 to-[#F5EAD7]/15",
+    overlayDesktop:
+      "bg-gradient-to-r from-[#F5EAD7] via-[#F5EAD7]/80 to-transparent",
+    badge: "border-black/10 bg-black/5 text-neutral-800",
+    title: "text-neutral-900",
+    text: "text-neutral-700",
+    cta: "bg-neutral-900 text-white hover:bg-neutral-800",
+  },
+  dark: {
+    overlayMobile: "bg-gradient-to-t from-black/80 via-black/45 to-black/10",
+    overlayDesktop: "bg-gradient-to-r from-black/65 via-black/35 to-black/5",
+    badge: "border-white/25 bg-white/15 text-white",
+    title: "text-white",
+    text: "text-white/85",
+    cta: "bg-white text-neutral-900 hover:bg-white/90",
+  },
+}
+
 /** Visual content of one slide (shared by the static first slide and the Swiper slides). */
-function SlideContent({ slide }: { slide: HeroSlide }) {
-  const Icon = slide.icon
+function SlideContent({
+  slide,
+  priority = false,
+}: {
+  slide: HeroSlide
+  priority?: boolean
+}) {
+  const tone = tones[slide.tone]
 
   return (
-    <div
-      className={cn(
-        "relative isolate overflow-hidden bg-gradient-to-br",
-        slide.gradient
-      )}
-    >
-      {/* Decorative background shapes (ignored by screen readers) */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute -top-24 -right-16 size-80 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-28 -left-10 size-72 rounded-full bg-black/20 blur-2xl" />
-        <Icon className="absolute right-10 bottom-14 hidden size-52 text-white/10 lg:block" />
-      </div>
+    <div className="relative isolate min-h-[440px] w-full overflow-hidden">
+      {/* Background photo (served optimised by next/image) */}
+      <Image
+        src={slide.image}
+        alt={slide.imageAlt}
+        fill
+        priority={priority}
+        sizes="(min-width: 1152px) 1152px, 100vw"
+        className={cn("object-cover", slide.imageClass)}
+      />
+
+      {/* Tone overlays so the text stays readable: vertical on phones, horizontal on sm+ */}
+      <div
+        className={cn("absolute inset-0 sm:hidden", tone.overlayMobile)}
+        aria-hidden="true"
+      />
+      <div
+        className={cn(
+          "absolute inset-0 hidden sm:block",
+          tone.overlayDesktop
+        )}
+        aria-hidden="true"
+      />
 
       {/* Slide content */}
-      <div className="relative flex min-h-[380px] flex-col justify-center gap-4 px-6 py-14 pb-16 text-white sm:min-h-[430px] sm:px-10 md:px-14 lg:px-16">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium tracking-wide text-white">
-          <Sparkles className="size-3.5" aria-hidden="true" />
+      <div className="relative z-10 flex min-h-[440px] flex-col justify-end gap-3 px-6 pt-20 pb-16 sm:justify-center sm:gap-4 sm:px-10 sm:pt-14 md:px-14 lg:px-16">
+        <Badge
+          variant="outline"
+          className={cn(
+            "h-auto w-fit rounded-full px-3 py-1 text-xs font-medium backdrop-blur-sm",
+            tone.badge
+          )}
+        >
+          <Sparkles aria-hidden="true" />
           {slide.eyebrow}
-        </span>
+        </Badge>
 
-        <h2 className="max-w-xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+        <h2
+          className={cn(
+            "max-w-xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl",
+            tone.title
+          )}
+        >
           {slide.title}
         </h2>
 
-        <p className="max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+        <p
+          className={cn(
+            "max-w-xl text-sm leading-relaxed sm:text-base",
+            tone.text
+          )}
+        >
           {slide.description}
         </p>
 
-        <div className="mt-3">
-          {/* A Link styled as a button (keeps it a real <a> element) */}
+        <div className="mt-2 sm:mt-3">
+          {/* A Link styled with buttonVariants (keeps it a real <a> element) */}
           <Link
             href="/books"
             className={cn(
               buttonVariants({ size: "lg" }),
-              "h-10 rounded-full bg-white px-6 font-semibold text-neutral-900 hover:bg-white/90"
+              "h-10 rounded-full px-6 font-semibold",
+              tone.cta
             )}
           >
             Browse Books
@@ -112,7 +198,8 @@ const emptySubscribe = () => () => {}
 /**
  * Home page hero banner — a Swiper.js slider with three slides.
  *
- * Each slide has a title, a short text and a "Browse Books" button
+ * Each slide shows one of the photos in /public/images/hero as its
+ * background, with a title, a short text and a "Browse Books" button
  * that links to /books.
  *
  * Why the `mounted` check: Swiper's Autoplay module calls `new Date()`
@@ -127,12 +214,18 @@ function HeroSlider() {
     () => false
   )
 
+  // Tone of the slide currently on screen — the pagination dots over the
+  // banner switch between dark (light slides) and white (dark slides).
+  const [activeTone, setActiveTone] = React.useState<SlideTone>(
+    slides[0].tone
+  )
+
   // Prerender + first paint: static first slide (no Swiper yet).
   if (!mounted) {
     return (
       <section aria-roledescription="carousel" aria-label="BookNook highlights">
         <div className="overflow-hidden rounded-2xl border shadow-sm">
-          <SlideContent slide={slides[0]} />
+          <SlideContent slide={slides[0]} priority />
         </div>
       </section>
     )
@@ -147,11 +240,19 @@ function HeroSlider() {
         autoplay={{ delay: 5500, disableOnInteraction: false }}
         pagination={{ clickable: true }}
         navigation
-        className="hero-swiper overflow-hidden rounded-2xl border shadow-sm"
+        onSlideChange={(swiper) => {
+          // realIndex = the actual slide (works while looping)
+          const slide = slides[swiper.realIndex]
+          if (slide) setActiveTone(slide.tone)
+        }}
+        className={cn(
+          "hero-swiper overflow-hidden rounded-2xl border shadow-sm",
+          activeTone === "light" ? "hero-swiper-light" : "hero-swiper-dark"
+        )}
       >
-        {slides.map((slide) => (
+        {slides.map((slide, index) => (
           <SwiperSlide key={slide.title}>
-            <SlideContent slide={slide} />
+            <SlideContent slide={slide} priority={index === 0} />
           </SwiperSlide>
         ))}
       </Swiper>

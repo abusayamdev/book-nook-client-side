@@ -130,17 +130,26 @@
 }
 
 /* --- Home hero banner (Swiper) ------------------------------------------ */
-/* Dots and arrows sit on top of coloured slides, so they are white. */
+/* Arrows sit in dark translucent circles, so a white icon works on every slide. */
 .hero-swiper {
   --swiper-navigation-color: #ffffff;
   --swiper-navigation-size: 40px;
   --swiper-navigation-sides-offset: 14px;
-  --swiper-pagination-color: #ffffff;
-  --swiper-pagination-bullet-inactive-color: rgba(255, 255, 255, 0.55);
   --swiper-pagination-bullet-inactive-opacity: 1;
   --swiper-pagination-bullet-size: 8px;
   --swiper-pagination-bullet-horizontal-gap: 5px;
   --swiper-pagination-bottom: 16px;
+}
+
+/* Dots: dark on light (cream) slides, white on the dark slide. */
+.hero-swiper-light {
+  --swiper-pagination-color: #1c1917;
+  --swiper-pagination-bullet-inactive-color: rgba(28, 25, 23, 0.35);
+}
+
+.hero-swiper-dark {
+  --swiper-pagination-color: #ffffff;
+  --swiper-pagination-bullet-inactive-color: rgba(255, 255, 255, 0.55);
 }
 
 /* Arrows: circular translucent buttons, hidden on small screens (swipe works) */
