@@ -117,25 +117,37 @@ export type BooksQuery = {
   search?: string
   category?: string
   available?: boolean
+  /** "me" = only the signed-in user's own books (needs a token, see below). */
+  createdBy?: "me"
   sort?: "newest" | "oldest" | "title_asc" | "title_desc"
   page?: number
   limit?: number
 }
 
-/** GET /books — list/search books. */
-export async function fetchBooks(query: BooksQuery = {}): Promise<BooksPage> {
+/**
+ * GET /books — list/search books.
+ * Pass a JWT as `token` only when needed (e.g. createdBy: "me").
+ */
+export async function fetchBooks(
+  query: BooksQuery = {},
+  token?: string
+): Promise<BooksPage> {
   const params = new URLSearchParams()
   if (query.search) params.set("search", query.search)
   if (query.category) params.set("category", query.category)
   if (query.available !== undefined) {
     params.set("available", String(query.available))
   }
+  if (query.createdBy) params.set("createdBy", query.createdBy)
   if (query.sort) params.set("sort", query.sort)
   if (query.page) params.set("page", String(query.page))
   if (query.limit) params.set("limit", String(query.limit))
 
   const qs = params.toString()
-  return request<BooksPage>(`/books${qs ? `?${qs}` : ""}`)
+  return request<BooksPage>(
+    `/books${qs ? `?${qs}` : ""}`,
+    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+  )
 }
 
 /** GET /books/:id — one book's details. Throws ApiError (status 404) when missing. */
@@ -143,14 +155,17 @@ export async function fetchBook(id: string): Promise<Book> {
   return request<Book>(`/books/${encodeURIComponent(id)}`)
 }
 
-/** Fields the Add / Edit Book form sends. The owner is taken from the JWT by the API. */
+/**
+ * Fields the Add / Edit Book form sends. The owner is taken from the JWT by the API.
+ * `image: null` clears an existing cover (edit mode); omit/undefined keeps it.
+ */
 export type BookInput = {
   title: string
   author: string
   category: string
   totalCopies: number
   description?: string
-  image?: string
+  image?: string | null
 }
 
 /**
@@ -182,6 +197,17 @@ export async function updateBook(
       Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(input),
+  })
+}
+
+/**
+ * DELETE /books/:id — delete a book. Only the owner can do this, and the API
+ * refuses (409 BOOK_HAS_ACTIVE_BORROWS) while any copy is out on borrow.
+ */
+export async function deleteBook(id: string, token: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/books/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
   })
 }
 
