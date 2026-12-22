@@ -20,6 +20,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -114,14 +115,16 @@ function Navbar({
   )
 
   // Logout: ask Better Auth to clear the session cookie, close the mobile
-  // menu, then go to the home page and re-render server components.
+  // menu, then go to the home page. (signOut() already updates the session
+  // store, so the navbar switches to the guest state by itself. Do NOT call
+  // router.refresh() here — it would refresh the current private route
+  // before navigation finishes and the proxy would send us to /login.)
   const handleSignOut =
     onSignOut ??
     (async () => {
       await signOut()
       setMobileOpen(false)
       router.push("/")
-      router.refresh()
     })
 
   const links = userName ? [...publicLinks, ...userLinks] : publicLinks
@@ -198,7 +201,10 @@ function Navbar({
               )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Theme</DropdownMenuLabel>
+              {/* Base UI: a menu label must sit inside a Group / RadioGroup. */}
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Theme</DropdownMenuLabel>
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuRadioGroup
                 value={theme ?? "system"}
@@ -233,18 +239,22 @@ function Navbar({
                 <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="font-normal">
-                  <span className="flex flex-col">
-                    <span className="font-medium">{userName}</span>
-                    {userEmail ? (
-                      <span className="truncate text-xs text-muted-foreground">{userEmail}</span>
-                    ) : null}
-                  </span>
-                </DropdownMenuLabel>
+                {/* Base UI: GroupLabel must be inside a Group. */}
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-normal">
+                    <span className="flex flex-col">
+                      <span className="font-medium">{userName}</span>
+                      {userEmail ? (
+                        <span className="truncate text-xs text-muted-foreground">{userEmail}</span>
+                      ) : null}
+                    </span>
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem render={<Link href="/my-profile" />}>
                   <User aria-hidden="true" /> My Profile
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleSignOut}>
                   <LogOut aria-hidden="true" /> Logout
                 </DropdownMenuItem>
