@@ -1,10 +1,11 @@
 import Link from "next/link"
 import { BookOpen, Clock, Mail, Rss } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { FooterYear } from "@/components/footer-year"
 import { NewsletterForm } from "@/components/newsletter-form"
+import { cn } from "@/lib/utils"
 
 const exploreLinks = [
   { label: "Home", href: "/" },
@@ -71,30 +72,37 @@ function Footer() {
               </span>
             </div>
             <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full text-muted-foreground hover:text-foreground"
-                render={<a href="#" aria-label="BookNook on X" />}
+              {/* Plain anchors styled like icon buttons (semantic links). */}
+              <a
+                href="#"
+                aria-label="BookNook on X"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon" }),
+                  "rounded-full text-muted-foreground hover:text-foreground"
+                )}
               >
                 <XIcon className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full text-muted-foreground hover:text-foreground"
-                render={<a href="mailto:hello@booknook.app" aria-label="Email BookNook" />}
+              </a>
+              <a
+                href="mailto:hello@booknook.app"
+                aria-label="Email BookNook"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon" }),
+                  "rounded-full text-muted-foreground hover:text-foreground"
+                )}
               >
                 <Mail aria-hidden="true" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="rounded-full text-muted-foreground hover:text-foreground"
-                render={<a href="#" aria-label="BookNook updates feed" />}
+              </a>
+              <a
+                href="#"
+                aria-label="BookNook updates feed"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon" }),
+                  "rounded-full text-muted-foreground hover:text-foreground"
+                )}
               >
                 <Rss aria-hidden="true" />
-              </Button>
+              </a>
             </div>
           </div>
 

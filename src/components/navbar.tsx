@@ -16,7 +16,7 @@ import {
 } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -77,8 +77,11 @@ function getInitials(name: string) {
     .join("")
 }
 
+/**
+ * Optional overrides for tests/storybook. In the real app nothing is passed:
+ * the signed-in user comes from `useSession()` below.
+ */
 type NavbarProps = {
-  /** Signed-in user details. Omit for guest state (until auth is wired). */
   userName?: string | null
   userEmail?: string | null
   userImage?: string | null
@@ -93,6 +96,10 @@ function Navbar({
 }: NavbarProps) {
   const pathname = usePathname() ?? "/"
   const router = useRouter()
+
+  // Live auth state: `session` is null for guests and holds the user
+  // (name, email, image) when signed in. `useSession` re-renders the navbar
+  // automatically after login / logout.
   const { data: session } = useSession()
   const currentUser = session?.user
   const userName = userNameProp ?? currentUser?.name ?? null
@@ -106,6 +113,8 @@ function Navbar({
     () => false
   )
 
+  // Logout: ask Better Auth to clear the session cookie, close the mobile
+  // menu, then go to the home page and re-render server components.
   const handleSignOut =
     onSignOut ??
     (async () => {
@@ -121,11 +130,15 @@ function Navbar({
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Brand */}
-        <Button
-          variant="ghost"
-          className="h-auto shrink-0 gap-2.5 px-1.5 hover:bg-transparent"
-          render={<Link href="/" aria-label="BookNook — home" />}
+        {/* Brand — a plain <Link> styled with buttonVariants so it stays a
+            semantic navigation link (not role="button"). */}
+        <Link
+          href="/"
+          aria-label="BookNook — home"
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "h-auto shrink-0 gap-2.5 px-1.5 hover:bg-transparent"
+          )}
         >
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <BookOpen className="size-5" aria-hidden="true" />
@@ -138,7 +151,7 @@ function Navbar({
               A small online library
             </span>
           </span>
-        </Button>
+        </Link>
 
         {/* Desktop navigation (shadcn NavigationMenu) */}
         <NavigationMenu aria-label="Primary" className="hidden md:flex">
@@ -239,12 +252,12 @@ function Navbar({
             </DropdownMenu>
           ) : (
             <div className="hidden items-center gap-1.5 sm:flex">
-              <Button variant="ghost" size="sm" render={<Link href="/login" />}>
+              <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
                 Login
-              </Button>
-              <Button size="sm" render={<Link href="/register" />}>
+              </Link>
+              <Link href="/register" className={buttonVariants({ size: "sm" })}>
                 Register
-              </Button>
+              </Link>
             </div>
           )}
 
@@ -309,12 +322,15 @@ function Navbar({
                   </>
                 ) : (
                   <div className="flex gap-2">
-                    <Button variant="outline" className="flex-1" render={<Link href="/login" />}>
+                    <Link
+                      href="/login"
+                      className={cn(buttonVariants({ variant: "outline" }), "flex-1")}
+                    >
                       Login
-                    </Button>
-                    <Button className="flex-1" render={<Link href="/register" />}>
+                    </Link>
+                    <Link href="/register" className={cn(buttonVariants(), "flex-1")}>
                       Register
-                    </Button>
+                    </Link>
                   </div>
                 )}
               </SheetFooter>

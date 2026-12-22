@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { History, Library, LoaderCircle, Mail, User } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { useSession } from "@/lib/auth-client"
+import { cn } from "@/lib/utils"
 
 function getInitials(name: string) {
   return name
@@ -26,6 +27,13 @@ function getInitials(name: string) {
     .join("")
 }
 
+/**
+ * /my-profile — shows the signed-in user's name, email and photo.
+ *
+ * `useSession()` asks Better Auth for the real session (not just the cookie).
+ * While it loads we show a spinner; if there is no valid session we send
+ * the visitor to /login (the proxy only checks that a cookie exists).
+ */
 export default function MyProfilePage() {
   const router = useRouter()
   const { data: session, isPending } = useSession()
@@ -81,12 +89,18 @@ export default function MyProfilePage() {
           </div>
           <Separator />
           <div className="flex flex-col gap-2">
-            <Button variant="outline" className="w-full justify-start" render={<Link href="/my-books" />}>
+            <Link
+              href="/my-books"
+              className={cn(buttonVariants({ variant: "outline" }), "w-full justify-start")}
+            >
               <Library aria-hidden="true" /> My Books
-            </Button>
-            <Button variant="outline" className="w-full justify-start" render={<Link href="/my-borrows" />}>
+            </Link>
+            <Link
+              href="/my-borrows"
+              className={cn(buttonVariants({ variant: "outline" }), "w-full justify-start")}
+            >
               <History aria-hidden="true" /> My Borrows
-            </Button>
+            </Link>
           </div>
         </CardContent>
       </Card>
