@@ -1,3 +1,8 @@
+/**
+ * Google "G" logo as an inline SVG.
+ * Lucide (our icon library) does not ship brand logos, so the official
+ * multicolour mark is drawn here and reused by the Google auth button.
+ */
 function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
