@@ -62,8 +62,9 @@ export default function LoginPage() {
             <LoginForm googleEnabled={googleEnabled} />
           </Suspense>
         </CardContent>
-        <CardFooter className="justify-center text-sm text-muted-foreground">
-          New to BookNook?{" "}
+        <CardFooter className="justify-center gap-1 text-sm text-muted-foreground">
+          {/* Wrapped in a span: flex containers collapse bare whitespace between items. */}
+          <span>New to BookNook?</span>
           <Link
             href="/register"
             className="font-medium text-foreground underline underline-offset-4 hover:no-underline"

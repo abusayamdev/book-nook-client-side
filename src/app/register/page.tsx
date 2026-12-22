@@ -57,8 +57,9 @@ export default function RegisterPage() {
             <RegisterForm googleEnabled={googleEnabled} />
           </Suspense>
         </CardContent>
-        <CardFooter className="justify-center text-sm text-muted-foreground">
-          Already have an account?{" "}
+        <CardFooter className="justify-center gap-1 text-sm text-muted-foreground">
+          {/* Wrapped in a span: flex containers collapse bare whitespace between items. */}
+          <span>Already have an account?</span>
           <Link
             href="/login"
             className="font-medium text-foreground underline underline-offset-4 hover:no-underline"
