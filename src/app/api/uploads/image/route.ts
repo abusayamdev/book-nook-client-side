@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server"
 
 /**
- * POST /api/uploads/avatar
+ * POST /api/uploads/image
  *
- * Uploads a profile photo to imgbb and returns the hosted image URL.
+ * Uploads an image to imgbb and returns the hosted image URL.
+ * Used for both the profile photo (Register) and book covers (Add / Edit Book).
  *
  * Why a server route instead of calling imgbb from the browser?
  *  - the imgbb API key (IMGBB_API_KEY) must stay on the server;
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
       // Log the reason server-side and pass imgbb's message to the client
       // (e.g. "You have been forbidden to use this website." = IP/account block).
       const upstream = imgbbJson?.error?.message ?? "unknown error"
-      console.error("[uploads/avatar] imgbb upload failed:", imgbbRes.status, upstream)
+      console.error("[uploads/image] imgbb upload failed:", imgbbRes.status, upstream)
       return errorResponse(
         502,
         "UPLOAD_FAILED",
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
     )
   } catch (error) {
     console.error(
-      "[uploads/avatar] unexpected error:",
+      "[uploads/image] unexpected error:",
       error instanceof Error ? error.message : error
     )
     return errorResponse(502, "UPLOAD_FAILED", "Image upload failed. Please try again.")
