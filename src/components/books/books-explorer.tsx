@@ -357,7 +357,7 @@ function BooksExplorer() {
       ) : null}
 
       {data && data.items.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {data.items.map((book) => (
             <BookCard key={book.id} book={book} />
           ))}

@@ -120,14 +120,9 @@ function NewArrivals() {
       {/* Cards + See All Books */}
       {state.status === "ready" && state.books.length > 0 ? (
         <>
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {state.books.map((book) => (
-              <div
-                key={book.id}
-                className="w-[calc((100%_-_1rem)/2)] sm:w-[calc((100%_-_2rem)/3)] lg:w-[calc((100%_-_3rem)/4)] xl:w-[calc((100%_-_5rem)/6)]"
-              >
-                <BookCard book={book} />
-              </div>
+              <BookCard key={book.id} book={book} />
             ))}
           </div>
 
