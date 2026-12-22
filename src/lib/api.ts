@@ -211,6 +211,50 @@ export async function deleteBook(id: string, token: string): Promise<{ id: strin
   })
 }
 
+/** Query options accepted by GET /borrows. */
+export type BorrowsQuery = {
+  status?: "active" | "returned" | "all"
+  page?: number
+  limit?: number
+}
+
+export type BorrowsPage = {
+  items: Borrow[]
+  pagination: Pagination
+}
+
+/**
+ * GET /borrows — the signed-in user's own borrow records (needs a JWT).
+ * The API scopes the list to the token's userId, so only "my" borrows
+ * (active or returned history) ever come back.
+ */
+export async function fetchMyBorrows(
+  query: BorrowsQuery = {},
+  token: string
+): Promise<BorrowsPage> {
+  const params = new URLSearchParams()
+  if (query.status) params.set("status", query.status)
+  if (query.page) params.set("page", String(query.page))
+  if (query.limit) params.set("limit", String(query.limit))
+
+  const qs = params.toString()
+  return request<BorrowsPage>(`/borrows${qs ? `?${qs}` : ""}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
+/**
+ * DELETE /borrows/:id — return a borrowed copy.
+ * Semantically a return: the API marks the record returned (history is kept)
+ * and releases the copy. Only the borrower can do this (404 otherwise).
+ */
+export async function returnBook(borrowId: string, token: string): Promise<Borrow> {
+  return request<Borrow>(`/borrows/${encodeURIComponent(borrowId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  })
+}
+
 /**
  * POST /borrows — borrow one available copy of a book.
  * `token` is the short-lived Better Auth JWT (from authClient.token()).
