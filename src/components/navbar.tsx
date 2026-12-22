@@ -1,0 +1,317 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { useTheme } from "next-themes"
+import {
+  BookOpen,
+  ChevronDown,
+  History,
+  Library,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  Plus,
+  Sun,
+} from "lucide-react"
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from "@/components/ui/navigation-menu"
+import { Separator } from "@/components/ui/separator"
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
+
+type NavLink = {
+  label: string
+  href: string
+}
+
+const publicLinks: NavLink[] = [
+  { label: "Home", href: "/" },
+  { label: "Books", href: "/books" },
+]
+
+const userLinks: NavLink[] = [
+  { label: "Add Book", href: "/add-book" },
+  { label: "My Books", href: "/my-books" },
+  { label: "My Borrows", href: "/my-borrows" },
+]
+
+function isActive(pathname: string, href: string) {
+  if (href === "/") return pathname === "/"
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+function getInitials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("")
+}
+
+type NavbarProps = {
+  /** Signed-in user details. Omit for guest state (until auth is wired). */
+  userName?: string | null
+  userEmail?: string | null
+  userImage?: string | null
+  onSignOut?: () => void
+}
+
+function Navbar({ userName = null, userEmail = null, userImage = null, onSignOut }: NavbarProps) {
+  const pathname = usePathname() ?? "/"
+  const { resolvedTheme, theme, setTheme } = useTheme()
+  const [mobileOpen, setMobileOpen] = React.useState(false)
+  const mounted = React.useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  )
+
+  const links = userName ? [...publicLinks, ...userLinks] : publicLinks
+  const isDark = mounted && resolvedTheme === "dark"
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Brand */}
+        <Button
+          variant="ghost"
+          className="h-auto shrink-0 gap-2.5 px-1.5 hover:bg-transparent"
+          render={<Link href="/" aria-label="BookNook — home" />}
+        >
+          <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <BookOpen className="size-5" aria-hidden="true" />
+          </span>
+          <span className="flex flex-col items-start leading-none">
+            <span className="text-base font-bold tracking-tight">
+              Book<span className="text-muted-foreground">Nook</span>
+            </span>
+            <span className="mt-1 hidden text-[11px] font-medium tracking-wide text-muted-foreground xl:block">
+              A small online library
+            </span>
+          </span>
+        </Button>
+
+        {/* Desktop navigation (shadcn NavigationMenu) */}
+        <NavigationMenu aria-label="Primary" className="hidden md:flex">
+          <NavigationMenuList>
+            {links.map((link) => {
+              const active = isActive(pathname, link.href)
+              return (
+                <NavigationMenuItem key={link.href}>
+                  <NavigationMenuLink
+                    active={active}
+                    render={<Link href={link.href} aria-current={active ? "page" : undefined} />}
+                    className={cn(
+                      "px-3.5",
+                      active
+                        ? "bg-accent font-medium text-accent-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {link.label}
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              )
+            })}
+          </NavigationMenuList>
+        </NavigationMenu>
+
+        {/* Right actions */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Theme selector (shadcn DropdownMenu + RadioGroup) */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Toggle theme" />
+              }
+            >
+              {mounted ? (
+                isDark ? (
+                  <Sun aria-hidden="true" />
+                ) : (
+                  <Moon aria-hidden="true" />
+                )
+              ) : (
+                <span className="size-4" aria-hidden="true" />
+              )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Theme</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioGroup
+                value={theme ?? "system"}
+                onValueChange={(value) => setTheme(value)}
+              >
+                <DropdownMenuRadioItem value="light">
+                  <Sun aria-hidden="true" /> Light
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dark">
+                  <Moon aria-hidden="true" /> Dark
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="system">
+                  <Monitor aria-hidden="true" /> System
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Separator orientation="vertical" className="hidden h-6 sm:block" />
+
+          {userName ? (
+            /* Signed-in user menu (shadcn DropdownMenu + Avatar) */
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="ghost" size="sm" className="gap-2 px-2" aria-label="Account menu" />}
+              >
+                <Avatar size="sm">
+                  {userImage ? <AvatarImage src={userImage} alt={userName} /> : null}
+                  <AvatarFallback delay={0}>{getInitials(userName)}</AvatarFallback>
+                </Avatar>
+                <span className="hidden max-w-28 truncate sm:inline">{userName}</span>
+                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="font-normal">
+                  <span className="flex flex-col">
+                    <span className="font-medium">{userName}</span>
+                    {userEmail ? (
+                      <span className="truncate text-xs text-muted-foreground">{userEmail}</span>
+                    ) : null}
+                  </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link href="/add-book" />}>
+                  <Plus aria-hidden="true" /> Add Book
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/my-books" />}>
+                  <Library aria-hidden="true" /> My Books
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/my-borrows" />}>
+                  <History aria-hidden="true" /> My Borrows
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onSignOut}>
+                  <LogOut aria-hidden="true" /> Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <Button variant="ghost" size="sm" render={<Link href="/login" />}>
+                Login
+              </Button>
+              <Button size="sm" render={<Link href="/register" />}>
+                Register
+              </Button>
+            </div>
+          )}
+
+          {/* Mobile menu (shadcn Sheet) */}
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full md:hidden"
+                  aria-label="Open menu"
+                />
+              }
+            >
+              <Menu aria-hidden="true" />
+            </SheetTrigger>
+            <SheetContent side="right" className="w-72">
+              <SheetHeader>
+                <SheetTitle>Menu</SheetTitle>
+                <SheetDescription>BookNook navigation</SheetDescription>
+              </SheetHeader>
+
+              <nav aria-label="Mobile" className="flex flex-col gap-1 px-3">
+                {links.map((link) => {
+                  const active = isActive(pathname, link.href)
+                  return (
+                    <SheetClose
+                      key={link.href}
+                      render={
+                        <Link
+                          href={link.href}
+                          aria-current={active ? "page" : undefined}
+                        />
+                      }
+                      className={cn(
+                        "flex items-center rounded-lg px-3 py-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                        active
+                          ? "bg-accent font-medium text-accent-foreground"
+                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      )}
+                    >
+                      {link.label}
+                    </SheetClose>
+                  )
+                })}
+              </nav>
+
+              <SheetFooter>
+                {userName ? (
+                  <>
+                    <div className="flex items-center gap-2.5 px-1 pb-1">
+                      <Avatar size="sm">
+                        {userImage ? <AvatarImage src={userImage} alt={userName} /> : null}
+                        <AvatarFallback delay={0}>{getInitials(userName)}</AvatarFallback>
+                      </Avatar>
+                      <span className="truncate text-sm font-medium">{userName}</span>
+                    </div>
+                    <Button variant="outline" className="w-full" onClick={onSignOut}>
+                      <LogOut aria-hidden="true" /> Sign out
+                    </Button>
+                  </>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button variant="outline" className="flex-1" render={<Link href="/login" />}>
+                      Login
+                    </Button>
+                    <Button className="flex-1" render={<Link href="/register" />}>
+                      Register
+                    </Button>
+                  </div>
+                )}
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export { Navbar }
