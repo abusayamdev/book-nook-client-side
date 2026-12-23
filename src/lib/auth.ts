@@ -21,8 +21,38 @@ import { getDb, getMongoClient } from "@/lib/db"
  * (per the assignment requirements).
  */
 
+/**
+ * Turn a Vercel host variable (e.g. "book-nook-client-side-ten.vercel.app")
+ * into a clean https origin; returns null when the variable is absent.
+ */
+function vercelOrigin(host: string | undefined): string | null {
+  const value = host?.trim()
+  if (!value) return null
+  const clean = value.replace(/\/+$/, "")
+  return /^https?:\/\//.test(clean) ? clean : `https://${clean}`
+}
+
 // Public origin of this Next.js app (also used as JWT issuer + audience).
-const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000"
+// Strip trailing slashes: BETTER_AUTH_URL="https://app.vercel.app/" must still
+// match the browser Origin "https://app.vercel.app" and produce a clean JWT
+// issuer/audience. On Vercel, fall back to the system production/deployment
+// URL when BETTER_AUTH_URL is not set in the project's env vars.
+const productionOrigin = vercelOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+const deploymentOrigin = vercelOrigin(process.env.VERCEL_URL)
+const baseURL = (
+  process.env.BETTER_AUTH_URL?.trim() ||
+  productionOrigin ||
+  deploymentOrigin ||
+  "http://localhost:3000"
+).replace(/\/+$/, "")
+
+const trustedOrigins = Array.from(
+  new Set(
+    [baseURL, "http://localhost:3000", productionOrigin, deploymentOrigin].filter(
+      (origin): origin is string => Boolean(origin)
+    )
+  )
+)
 
 // Atlas (mongodb+srv) supports transactions, so we pass the MongoClient there.
 // A local standalone MongoDB does not, so transactions are disabled for it.
@@ -33,8 +63,9 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL,
 
-  // Origins allowed to start an auth request (this app + localhost for dev).
-  trustedOrigins: Array.from(new Set([baseURL, "http://localhost:3000"])),
+  // Origins allowed to start an auth request (this app, localhost and the
+  // Vercel deployment URLs when hosted there).
+  trustedOrigins,
 
   // Where users, sessions and accounts are stored (MongoDB via the adapter).
   database: mongodbAdapter(
