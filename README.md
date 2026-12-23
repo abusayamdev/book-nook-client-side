@@ -6,12 +6,12 @@ BookNook is a small online community library. Anyone can browse the catalogue, s
 
 | | |
 |---|---|
-| **Live site (Vercel)** | <https://book-nook-client-side-ten.vercel.app/> |
+| **Live site (Vercel)** | <https://book-nook-client-side-three.vercel.app/> |
 | **Client repository (this repo)** | <https://github.com/abusayamdev/book-nook-client-side> |
 | **Server API repository** | <https://github.com/abusayamdev/book-nook-server-site> |
 | **Deployed API (Vercel)** | <https://book-nook-server-site.vercel.app/> |
 
-> **Deployment status:** both apps are live on Vercel — client <https://book-nook-client-side-ten.vercel.app/> and API <https://book-nook-server-site.vercel.app/> (`/health` and `/books` return 200). Remaining env setup: in the **client** Vercel project set `NEXT_PUBLIC_API_URL=https://book-nook-server-site.vercel.app`, `MONGODB_URI`, `DB_NAME`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=https://book-nook-client-side-ten.vercel.app` (optional `IMGBB_API_KEY`, Google keys) and redeploy; in the **API** Vercel project set `FRONTEND_URL` and `BETTER_AUTH_URL` to `https://book-nook-client-side-ten.vercel.app` and redeploy. Until then the deployed client bundle still falls back to `http://localhost:5000`, `/api/auth/*` returns 500, and API CORS allows only `http://localhost:3000`.
+> **Deployment status:** both apps are live on Vercel - client <https://book-nook-client-side-three.vercel.app/> and API <https://book-nook-server-site.vercel.app/> (`/health` and `/books` return 200). The production client falls back to the live API URL when `NEXT_PUBLIC_API_URL` is unset, and the API allows the live client origin even without `FRONTEND_URL` (latest commits). The only mandatory secrets still to add in the **client** Vercel project are `MONGODB_URI` and `BETTER_AUTH_SECRET` (plus optional `IMGBB_API_KEY`, Google keys); until then `/api/auth/*` returns 500 on the client domain.
 
 ## Features
 
@@ -114,7 +114,7 @@ cp .env.example .env.local
 
 | Variable | Required | Description |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Yes | Public origin of the Express API (e.g. `http://localhost:5000`). Inlined at build time, so changing it requires a rebuild. |
+| `NEXT_PUBLIC_API_URL` | Recommended | Public origin of the Express API. Inlined at build time, so changing it requires a rebuild. Falls back to `https://book-nook-server-site.vercel.app` in production and `http://localhost:5000` in development. |
 | `MONGODB_URI` | Yes | MongoDB connection string (shared with the API). |
 | `DB_NAME` | No | Database name (default `booknook`). |
 | `BETTER_AUTH_SECRET` | Yes | Long random secret for Better Auth (e.g. `openssl rand -hex 32`). Server-only. |
@@ -139,7 +139,7 @@ Open <http://localhost:3000>. There are no seeded/demo accounts — create one f
 If you add Google keys, register this authorized redirect URI in Google Cloud Console:
 
 - Local: `http://localhost:3000/api/auth/callback/google`
-- Production: `https://book-nook-client-side-ten.vercel.app/api/auth/callback/google`
+- Production: `https://book-nook-client-side-three.vercel.app/api/auth/callback/google`
 
 ### Scripts
 
@@ -202,21 +202,21 @@ src/
 ## Deployment
 
 The frontend is designed for **Vercel**, with the Express API on **Vercel** (zero-config Express backend) or **Render**, and MongoDB on **Atlas**. Both are live on Vercel:
-- Client: <https://book-nook-client-side-ten.vercel.app/>
+- Client: <https://book-nook-client-side-three.vercel.app/>
 - API: <https://book-nook-server-site.vercel.app/>
 
-1. **API:** the Express repo is deployed on Vercel at `https://book-nook-server-site.vercel.app` (zero-config Express; env vars are listed in its README). Make sure the API's `FRONTEND_URL` and `BETTER_AUTH_URL` both point to `https://book-nook-client-side-ten.vercel.app`.
+1. **API:** the Express repo is deployed on Vercel at `https://book-nook-server-site.vercel.app` (zero-config Express; env vars are listed in its README). Make sure the API's `FRONTEND_URL` and `BETTER_AUTH_URL` both point to `https://book-nook-client-side-three.vercel.app`.
 2. **Set environment variables in the client's Vercel project** (Project → Settings → Environment Variables):
    - `NEXT_PUBLIC_API_URL=https://book-nook-server-site.vercel.app`
    - `MONGODB_URI`, `DB_NAME`
    - `BETTER_AUTH_SECRET`
-   - `BETTER_AUTH_URL=https://book-nook-client-side-ten.vercel.app`
+   - `BETTER_AUTH_URL=https://book-nook-client-side-three.vercel.app`
    - optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `IMGBB_API_KEY`
-3. **Redeploy both projects** after adding variables — `NEXT_PUBLIC_API_URL` is inlined at build time (without it the client falls back to `http://localhost:5000`), and API CORS/auth settings are read from `FRONTEND_URL` / `BETTER_AUTH_URL`.
-4. If using Google OAuth, add `https://book-nook-client-side-ten.vercel.app/api/auth/callback/google` as an authorized redirect URI.
+3. **Redeploy both projects** after adding variables — `NEXT_PUBLIC_API_URL` is inlined at build time (if omitted, production builds fall back to `https://book-nook-server-site.vercel.app`; dev falls back to `http://localhost:5000`). API CORS/auth settings are read from `FRONTEND_URL` / `BETTER_AUTH_URL`, and on Vercel both default to the live client origin.
+4. If using Google OAuth, add `https://book-nook-client-side-three.vercel.app/api/auth/callback/google` as an authorized redirect URI.
 5. Smoke-test the live site: register → login → add book → borrow → return.
 
-> **Current live-deployment gaps (until fixed):** the client is still built with the fallback `http://localhost:5000` (`NEXT_PUBLIC_API_URL` not set in Vercel), `/api/auth/*` returns `500` on the client domain because Better Auth's server env vars (`MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`) are missing, `/api/uploads/image` returns `503 UPLOAD_NOT_CONFIGURED` without `IMGBB_API_KEY`, and the API's CORS still answers `Access-Control-Allow-Origin: http://localhost:3000` because `FRONTEND_URL` / `BETTER_AUTH_URL` are not set to the live client origin yet.
+> **Required secrets on the client Vercel project:** `MONGODB_URI` and `BETTER_AUTH_SECRET` are mandatory for Better Auth (plus optional `IMGBB_API_KEY` for uploads, Google keys). Without them `/api/auth/*` returns `500`. `BETTER_AUTH_URL` falls back to the Vercel deployment/production URL when unset, and API CORS falls back to the live client origin.
 
 ## Notes & decisions
 
