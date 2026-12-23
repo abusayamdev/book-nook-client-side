@@ -2,8 +2,16 @@
 
 BookNook is a small online community library. Anyone can browse the catalogue, search and filter books, and view book details after signing in. Signed-in members can add their own books, edit or delete them, borrow an available copy, and return it from **My Borrows**.
 
-- **Client (this repository):** <https://github.com/abusayamdev/book-nook-client-side>
-- **Server API:** <https://github.com/abusayamdev/book-nook-server-site>
+## Links
+
+| | |
+|---|---|
+| **Live site (Vercel)** | <https://book-nook-client-side-ten.vercel.app/> |
+| **Client repository (this repo)** | <https://github.com/abusayamdev/book-nook-client-side> |
+| **Server API repository** | <https://github.com/abusayamdev/book-nook-server-site> |
+| **Deployed API** | _Not deployed yet_ — deploy the API, then set `NEXT_PUBLIC_API_URL` in Vercel and redeploy (see [Deployment](#deployment)) |
+
+> **Deployment status:** the Vercel client is live, but the API is not deployed yet. Until the API is live and the Vercel environment variables (`NEXT_PUBLIC_API_URL`, `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, optional `IMGBB_API_KEY` / Google keys) are set and the client is redeployed, the deployed frontend cannot load books or sign users in.
 
 ## Features
 
@@ -131,7 +139,7 @@ Open <http://localhost:3000>. There are no seeded/demo accounts — create one f
 If you add Google keys, register this authorized redirect URI in Google Cloud Console:
 
 - Local: `http://localhost:3000/api/auth/callback/google`
-- Production: `https://<your-client-domain>/api/auth/callback/google`
+- Production: `https://book-nook-client-side-ten.vercel.app/api/auth/callback/google`
 
 ### Scripts
 
@@ -193,19 +201,21 @@ src/
 
 ## Deployment
 
-The frontend is designed for **Vercel**, with the Express API on **Render** and MongoDB on **Atlas**.
+The frontend is designed for **Vercel**, with the Express API on **Render** and MongoDB on **Atlas**. The client is already deployed at <https://book-nook-client-side-ten.vercel.app/>; the API deployment is still pending.
 
-1. **Deploy the API first** (Render) and note its URL (e.g. `https://book-nook-api.onrender.com`). Make sure its `BETTER_AUTH_URL` points to the frontend origin that will host Better Auth.
-2. **Import this repository in Vercel** (root directory = repository root, framework Next.js; build `npm run build`).
-3. **Set environment variables in Vercel:**
-   - `NEXT_PUBLIC_API_URL=https://<api-domain>`
+1. **Deploy the API first** (Render, from `api/`) and note its URL (e.g. `https://book-nook-api.onrender.com`). Make sure the API's `BETTER_AUTH_URL` and `FRONTEND_URL` point to the client origin `https://book-nook-client-side-ten.vercel.app`.
+2. **Set environment variables in the Vercel project** (Project → Settings → Environment Variables):
+   - `NEXT_PUBLIC_API_URL=https://<api-domain>` (the deployed Render URL)
    - `MONGODB_URI`, `DB_NAME`
    - `BETTER_AUTH_SECRET`
-   - `BETTER_AUTH_URL=https://<client-domain>`
+   - `BETTER_AUTH_URL=https://book-nook-client-side-ten.vercel.app`
    - optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `IMGBB_API_KEY`
-4. In the API's environment set `FRONTEND_URL=https://<client-domain>` (CORS) and `BETTER_AUTH_URL=https://<client-domain>` (JWT issuer/audience + JWKS location).
-5. If using Google OAuth, add `https://<client-domain>/api/auth/callback/google` as an authorized redirect URI.
-6. Redeploy the client whenever `NEXT_PUBLIC_API_URL` changes; then smoke-test register → login → add book → borrow → return.
+3. **Redeploy the client** from Vercel after adding or changing variables — `NEXT_PUBLIC_API_URL` is inlined at build time (without it the build falls back to `http://localhost:5000`).
+4. In the API's environment set `FRONTEND_URL=https://book-nook-client-side-ten.vercel.app` (CORS) and `BETTER_AUTH_URL=https://book-nook-client-side-ten.vercel.app` (JWT issuer/audience + JWKS location).
+5. If using Google OAuth, add `https://book-nook-client-side-ten.vercel.app/api/auth/callback/google` as an authorized redirect URI.
+6. Smoke-test the live site: register → login → add book → borrow → return.
+
+> **Current live-deployment gaps (until fixed):** the deployed client is still built with the fallback `http://localhost:5000` (so API calls fail with `ERR_CONNECTION_REFUSED`), `/api/auth/*` returns `500` because Better Auth's server env vars are missing on Vercel, and `/api/uploads/image` returns `503 UPLOAD_NOT_CONFIGURED` because `IMGBB_API_KEY` is not set.
 
 ## Notes & decisions
 
