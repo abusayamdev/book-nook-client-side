@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     return errorResponse(
       503,
       "UPLOAD_NOT_CONFIGURED",
-      "Image upload is not configured yet. Add IMGBB_API_KEY to web/.env.local and restart the server."
+      "Image upload is not configured yet. Add IMGBB_API_KEY to the server environment and redeploy."
     )
   }
 
