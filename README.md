@@ -201,9 +201,9 @@ src/
 
 ## Deployment
 
-The frontend is designed for **Vercel**, with the Express API on **Render** and MongoDB on **Atlas**. The client is already deployed at <https://book-nook-client-side-ten.vercel.app/>; the API deployment is still pending.
+The frontend is designed for **Vercel**, with the Express API on **Vercel** (zero-config Express backend) or **Render**, and MongoDB on **Atlas**. The client is already deployed at <https://book-nook-client-side-ten.vercel.app/>; the API deployment is still pending.
 
-1. **Deploy the API first** (Render, from `api/`) and note its URL (e.g. `https://book-nook-api.onrender.com`). Make sure the API's `BETTER_AUTH_URL` and `FRONTEND_URL` point to the client origin `https://book-nook-client-side-ten.vercel.app`.
+1. **Deploy the API first** — either import `book-nook-server-site` in **Vercel** (zero-config Express; add the env vars listed in its README) or deploy it on **Render**. Note the resulting API origin (e.g. `https://book-nook-server-site.vercel.app` or `https://book-nook-api.onrender.com`). Make sure the API's `BETTER_AUTH_URL` and `FRONTEND_URL` both point to `https://book-nook-client-side-ten.vercel.app`.
 2. **Set environment variables in the Vercel project** (Project → Settings → Environment Variables):
    - `NEXT_PUBLIC_API_URL=https://<api-domain>` (the deployed Render URL)
    - `MONGODB_URI`, `DB_NAME`
