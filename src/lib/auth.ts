@@ -39,18 +39,28 @@ function vercelOrigin(host: string | undefined): string | null {
 // URL when BETTER_AUTH_URL is not set in the project's env vars.
 const productionOrigin = vercelOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL)
 const deploymentOrigin = vercelOrigin(process.env.VERCEL_URL)
+// Fallback when hosted on a Vercel project that does not expose the system
+// URL variables (or has no BETTER_AUTH_URL env): the deployed client origin.
+const PRODUCTION_CLIENT_ORIGIN =
+  "https://book-nook-client-side-three.vercel.app"
 const baseURL = (
   process.env.BETTER_AUTH_URL?.trim() ||
   productionOrigin ||
   deploymentOrigin ||
-  "http://localhost:3000"
+  (process.env.VERCEL
+    ? PRODUCTION_CLIENT_ORIGIN
+    : "http://localhost:3000")
 ).replace(/\/+$/, "")
 
 const trustedOrigins = Array.from(
   new Set(
-    [baseURL, "http://localhost:3000", productionOrigin, deploymentOrigin].filter(
-      (origin): origin is string => Boolean(origin)
-    )
+    [
+      baseURL,
+      "http://localhost:3000",
+      productionOrigin,
+      deploymentOrigin,
+      ...(process.env.VERCEL ? [PRODUCTION_CLIENT_ORIGIN] : []),
+    ].filter((origin): origin is string => Boolean(origin))
   )
 )
 

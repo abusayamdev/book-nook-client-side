@@ -10,7 +10,10 @@
  */
 
 export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === "production"
+    ? "https://book-nook-server-site.vercel.app"
+    : "http://localhost:5000")
 ).replace(/\/+$/, "")
 
 /** A book as returned by the API (see 06-API-SPECIFICATION.md). */
